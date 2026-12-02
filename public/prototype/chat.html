@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Step 5, Chat and House Rules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body)}
+#app{max-width:480px;margin:0 auto;padding:16px 16px 90px;min-height:100vh}
+h1,h2{font-family:var(--f-head);margin:0;letter-spacing:-.4px}h1{font-size:30px}h2{font-size:22px}
+.dim{color:var(--text-dim)}.sm{font-size:13px}.ok{color:var(--match)}
+.btn{min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 15px var(--f-body);cursor:pointer}
+.btn.gh{background:transparent;color:var(--lamp)}.btn:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}.hd .btn{min-height:44px}
+.rowi{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:4px 20px 4px 20px;padding:12px;margin-top:10px;color:var(--text);font:inherit;cursor:pointer;min-height:72px}
+.av{flex:none;width:48px;height:48px;border-radius:50%;background:var(--surface-2);border:1px solid var(--lamp);display:flex;align-items:center;justify-content:center;font:700 22px var(--f-head);color:var(--lamp)}
+.rowi .t{flex:1;min-width:0}.rowi .p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-dim);font-size:14px}
+.sc{font:500 18px var(--f-num);color:var(--lamp)}
+.lad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.st i{display:block;height:4px;border-radius:2px;background:var(--line)}.st.on i{background:var(--lamp)}
+.st span{display:block;font-size:11px;color:var(--text-dim);margin-top:4px;line-height:1.2}.st.now span{color:var(--lamp);font-weight:600}
+.tip{font-size:14px;color:var(--text-dim);margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.b{max-width:82%;padding:10px 14px;margin:8px 0;border-radius:16px 16px 16px 4px;background:var(--surface);border:1px solid var(--line);font-size:15px;width:fit-content}
+.b.me{margin-left:auto;background:var(--lamp);color:var(--bg);border-color:var(--lamp);border-radius:16px 16px 4px 16px}
+.b.sys{max-width:100%;margin:12px auto;text-align:center;background:none;border:1px dashed var(--line);color:var(--match);font-size:13px;border-radius:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.chip{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 14px var(--f-body);cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.bar div{max-width:480px;margin:0 auto;display:flex;gap:8px}
+input[type=text],select{width:100%;min-height:48px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 12px;font:400 16px var(--f-body)}
+label.f{display:block;margin-top:14px;font-size:13px;color:var(--text-dim)}select{margin-top:4px}
+.stats{font:13px var(--f-num);color:var(--text-dim);margin:14px 0 10px}
+.rc{margin-top:16px;border:2px solid var(--lamp);border-radius:4px 22px 4px 22px;padding:18px;background:var(--surface)}
+.rc b{display:block;font:700 22px var(--f-head);color:var(--lamp)}.rc dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);margin-top:12px}.rc dd{margin:0;font-weight:600}
+.rimg{width:100%;margin-top:12px;border-radius:8px;border:1px solid var(--line)}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#nav button{flex:1;max-width:120px;min-height:56px;background:none;border:0;color:var(--text-dim);font:400 14px var(--f-body)}#nav button[aria-current]{color:var(--lamp);font-weight:600;border-top:2px solid var(--lamp)}#nav button:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--lamp);padding:12px 18px;border-radius:999px;opacity:0;transition:opacity .2s;z-index:10;max-width:90vw;font-size:14px;pointer-events:none;text-align:center}
+.b img{max-width:100%;border-radius:10px;display:block;margin-bottom:4px}
+@keyframes ring{50%{box-shadow:0 0 0 18px rgba(255,181,71,.12)}}
+#call{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column}#call .av{animation:ring 1.4s infinite}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="call" role="dialog" aria-modal="true" aria-label="Video call"></div><div id="toast" role="status"></div>
+<nav id="nav" aria-label="Main"><button disabled>Discover</button><button disabled>Listings</button><button aria-current="page">Chats</button><button disabled>Profile</button></nav>
+<script>
+const $=s=>document.querySelector(s);
+const ST=['Chat','Video call','Meet in public','Visit the flat'];
+const TIP=['Start with a question below. Ask the awkward stuff early.','Keep it to 10 minutes. Show your vibe, not your flat.','Meet somewhere busy and public. Tell a friend where you’ll be.','Visit with a friend if you can. Check water, power backup and the paperwork.','You’ve done the full ladder. Time to decide, no rush.'];
+const START=['What time do you usually sleep?','How do you feel about guests?','Veg kitchen okay with you?','What’s your deal with dishes?'];
+const REP=['Ha, fair. Same here.','Good question. I’m flexible, honestly.','That works for me!','Let’s talk about it when we meet.'];
+const RF=[['clean','Cleaning',['Weekly rota','Alternate weeks','Everyone cleans their own mess']],['guests','Guests',['Tell each other a day before','2 hours’ notice is fine','No overnight guests on weekdays']],['quiet','Quiet hours',['10 PM to 7 AM','11 PM to 7 AM','12 AM to 8 AM']],['bills','Bills',['Split equally','Split by usage','Separate groceries, split bills']]];
+const mk=(n,age,city,loc,score,step,msg)=>({n,age,city,loc,score,step,pend:false,photos:false,pph:false,ri:0,msgs:[['them',msg]],rules:{clean:'Weekly rota',guests:'Tell each other a day before',quiet:'11 PM to 7 AM',bills:'Split equally',ag:[false,false]}});
+const M=[mk('Ayesha',25,'Lucknow','Gomti Nagar',86,0,'Hi! We both sleep around 11. Rare find.'),mk('Shivam',27,'Lucknow','Indira Nagar',79,0,'Hey! WFH too? I need quiet in the afternoons.'),mk('Meghana',24,'Bengaluru','HSR Layout',82,1,'The video call was fun. Shall we meet this weekend?'),mk('Neha',25,'Pune','Baner',88,0,'Hello flatmate-to-be 🙂')];
+let cur=null,view='list';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
+function render(){$('#nav').style.display=view==='list'?'flex':'none';view==='list'?list():view==='chat'?chat():rules()}
+function list(){$('#app').innerHTML=`<h1>Chats</h1><p class='dim'>Your mutual matches. Walk each one up the ladder before you decide.</p>`+M.map((m,i)=>`<button class='rowi' data-open='${i}'><span class='av'>${m.n[0]}</span><span class='t'><b>${m.n}, ${m.age}</b> <span class='dim sm'>${m.loc}, ${m.city}</span><div class='p'>${m.msgs[m.msgs.length-1][1]||'Photo'}</div><div class='sm' style='color:var(--lamp)'>Step ${m.step+1} of 4 · ${ST[m.step]}</div></span><span class='sc'>${m.score}</span></button>`).join('')}
+function chat(){const m=cur;$('#app').innerHTML=`<header class='hd'><button class='btn gh' data-a='back'>Back</button><div><h2>${m.n}, ${m.age}</h2><div class='dim sm'>${m.loc}, ${m.city} · no phone numbers shared</div></div><button class='btn' style='margin-left:auto;display:inline-flex;align-items:center;gap:8px' data-a='vid' aria-label='Start video call with ${m.n}'><svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><rect x='2' y='6' width='13' height='12' rx='2'/><path d='M15 10l7-4v12l-7-4z'/></svg>Video</button></header><div id='top'></div><div id='msgs'></div><div class='chips' id='stc'>${START.map((s,i)=>`<button class='chip' data-st='${i}'>${s}</button>`).join('')}</div><div class='bar'><div><input type='text' id='mi' placeholder='Write a message…' aria-label='Message' maxlength='300'><button class='btn' data-a='send'>Send</button></div></div>`;paintTop();paintMsgs();window.scrollTo(0,document.body.scrollHeight)}
+function paintTop(){if(view!=='chat')return;const m=cur;$('#top').innerHTML=`<div class='lad' aria-label='Compatibility Ladder'>${ST.map((s,i)=>`<div class='st ${i<=m.step?'on':''} ${i===m.step?'now':''}'><i></i><span>${i+1}. ${s}</span></div>`).join('')}</div><p class='tip'>${TIP[m.step]}</p><div class='row'>${m.step<3?`<button class='btn' data-a='up' ${m.pend?'disabled':''}>${m.pend?`Waiting for ${m.n}…`:`Unlock: ${ST[m.step+1]}`}</button>`:`<span class='ok' style='align-self:center'>Ladder complete</span>`}<button class='btn gh' data-a='rules'>House Rules</button>${m.step>=1?`<button class='btn gh' data-a='vid'>Video call</button>`:''}${m.photos?`<label class='btn gh' style='display:inline-flex;align-items:center;cursor:pointer;position:relative'>Send a photo<input type='file' accept='image/*' id='sp' style='position:absolute;inset:0;opacity:0;cursor:pointer;width:100%'></label>`:`<button class='btn gh' data-a='ph' ${m.pph?'disabled':''}>${m.pph?'Photo request sent':'Ask to share photos'}</button>`}</div>`}
+function paintMsgs(){if(view!=='chat')return;$('#msgs').innerHTML=cur.msgs.map(([w,t,i,u])=>`<div class='b ${w}'>${i?`<img src='${i}' alt='Shared photo'>`:''}${(t||'').replace(/</g,'&lt;')}${u?` <a href='${u}' target='_blank' rel='noopener' style='color:var(--lamp)'>Join the call</a>`:''}</div>`).join('');window.scrollTo(0,document.body.scrollHeight)}
+function sys(m,t){m.msgs.push(['sys',t]);if(cur===m)paintMsgs()}
+function send(){const m=cur,i=$('#mi'),t=i.value.trim();if(!t)return;m.msgs.push(['me',t]);i.value='';paintMsgs();setTimeout(()=>{m.msgs.push(['them',REP[m.ri++%REP.length]]);if(cur===m)paintMsgs()},1200)}
+function wrap(x,t,px,py,w,lh){let l='';for(const wd of t.split(' ')){const n=l+wd+' ';if(x.measureText(n).width>w&&l){x.fillText(l,px,py);py+=lh;l=wd+' '}else l=n}x.fillText(l,px,py)}
+function makeImg(m){const r=m.rules,c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');x.fillStyle='#0C0B0A';x.fillRect(0,0,600,800);x.strokeStyle='#FFB547';x.lineWidth=4;x.strokeRect(24,24,552,752);
+x.fillStyle='#FFB547';x.font='700 46px "Bricolage Grotesque",sans-serif';x.fillText('House Rules',48,104);x.fillStyle='#9A9183';x.font='20px "Instrument Sans",sans-serif';x.fillText('You & '+m.n+' · '+m.city,48,142);
+[['Cleaning',r.clean],['Guests',r.guests],['Quiet hours',r.quiet],['Bills',r.bills]].forEach((q,i)=>{const y=216+i*125;x.fillStyle='#9A9183';x.font='18px "Instrument Sans",sans-serif';x.fillText(q[0].toUpperCase(),48,y);x.fillStyle='#F2EBDD';x.font='600 28px "Instrument Sans",sans-serif';wrap(x,q[1],48,y+40,500,34)});
+x.fillStyle='#7FD6A8';x.font='20px "JetBrains Mono",monospace';x.fillText('Agreed by both · NestMate',48,736);return c.toDataURL('image/png')}
+function rules(){const m=cur,r=m.rules,both=r.ag[0]&&r.ag[1],txt=`House Rules (${'You'} & ${m.n})\n`+RF.map(f=>`${f[1]}: ${r[f[0]]}`).join('\n')+'\nAgreed on NestMate';
+$('#app').innerHTML=`<header class='hd'><button class='btn gh' data-a='chat'>Back</button><h2>House Rules Card</h2></header><p class='dim'>Agree on the basics before you decide. You both need to say yes.</p>${RF.map(([k,l,o])=>`<label class='f'>${l}<select data-r='${k}' ${r.ag[0]?'disabled':''}>${o.map(v=>`<option ${r[k]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}<p class='stats'>You: ${r.ag[0]?'agreed':'not yet'} · ${m.n}: ${r.ag[1]?'agreed':'waiting'}</p>${r.ag[0]?(both?'':`<button class='btn gh' data-a='reset'>Change rules</button>`):`<button class='btn' data-a='agree'>I agree to these</button>`}${both?`<div class='rc'><b>House Rules</b><span class='dim sm'>You & ${m.n} · ${m.city}</span><dl style='margin:0'>${RF.map(f=>`<dt>${f[1]}</dt><dd>${r[f[0]]}</dd>`).join('')}</dl><p class='ok sm' style='margin:14px 0 0'>Agreed by both</p></div><div class='row' style='margin-top:12px'><button class='btn' data-a='img'>Make image</button><a class='btn gh' style='display:inline-flex;align-items:center;text-decoration:none' target='_blank' rel='noopener' href='https://wa.me/?text=${encodeURIComponent(txt)}'>Share on WhatsApp</a></div><div id='im'></div>`:''}`}
+let CT=0,CS=0;
+function endCall(m,ok){clearTimeout(CT);const c=$('#call');if(ok){const s=Math.round((Date.now()-CS)/1000);m.msgs.push(['sys',`Video call with ${m.n} ended · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`])}c.style.display='none';c.innerHTML='';if(cur===m&&view==='chat')paintMsgs()}
+function startCall(m){const c=$('#call');c.style.display='flex';
+ c.innerHTML=`<div style='flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px'><div class='av' style='width:96px;height:96px;font-size:44px' aria-hidden='true'>${m.n[0]}</div><h2>${m.n}</h2><p class='dim' role='status'>Calling…</p><button class='btn' style='background:var(--friction);border-color:var(--friction);min-width:160px' data-a='endcall'>Cancel</button></div>`;
+ CT=setTimeout(()=>{m.room=m.room||'NestMate'+[...crypto.getRandomValues(new Uint8Array(10))].map(x=>x.toString(36)).join('');const u='https://meet.jit.si/'+m.room+'#config.prejoinConfig.enabled=false&config.disableDeepLinking=true&userInfo.displayName=%22NestMate%20user%22';CS=Date.now();
+  c.innerHTML=`<iframe id='cf' title='Video call with ${m.n}' src='${u}' allow='camera; microphone; fullscreen; display-capture' style='flex:1;border:0;width:100%'></iframe><div style='padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center;background:var(--surface)'><a class='btn gh' style='text-decoration:none;display:inline-flex;align-items:center' href='${u}' target='_blank' rel='noopener'>Not loading? Open in new tab</a><button class='btn' style='background:var(--friction);border-color:var(--friction);margin-left:auto' data-a='endcall'>End call</button></div>`},2200)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-open],[data-st]');if(!b)return;const m=cur,a=b.dataset.a;
+ if(b.dataset.open!==undefined){cur=M[+b.dataset.open];view='chat';render()}
+ else if(b.dataset.st!==undefined){const i=$('#mi');i.value=START[+b.dataset.st];i.focus()}
+ else if(a==='back'){view='list';render()}else if(a==='chat'){view='chat';render()}else if(a==='rules'){view='rules';render()}
+ else if(a==='send')send();else if(a==='vid'){if(m.step<1)toast('Unlock “Video call” in the ladder first.');else startCall(m)}
+ else if(a==='endcall'){endCall(m,!!$('#cf'))}
+ else if(a==='up'){m.pend=true;paintTop();setTimeout(()=>{m.step++;m.pend=false;sys(m,`${m.n} agreed. ${ST[m.step]} is unlocked.`+(m.step===2?` Safety first: pick a busy café near ${m.loc}, tell a friend where you’ll be, and leave whenever you want.`:''));if(cur===m)paintTop()},1500)}
+ else if(a==='ph'){m.pph=true;paintTop();setTimeout(()=>{m.photos=true;sys(m,'Photo sharing is on for both of you.');if(cur===m)paintTop()},1500)}
+ else if(a==='agree'){m.rules.ag[0]=true;render();setTimeout(()=>{m.rules.ag[1]=true;if(view==='rules'&&cur===m)render()},1500)}
+ else if(a==='reset'){m.rules.ag=[false,false];render()}
+ else if(a==='img'){$('#im').innerHTML=`<img class='rimg' alt='House rules card image' src='${makeImg(m)}'><p class='dim sm'>Press and hold the image to save it, then share it on WhatsApp.</p>`}});
+document.addEventListener('change',e=>{const k=e.target.dataset.r;if(k)cur.rules[k]=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id!=='sp')return;const f=e.target.files[0],m=cur;if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);m.msgs.push(['me','',c.toDataURL('image/jpeg',.7)]);if(cur===m)paintMsgs();setTimeout(()=>{m.msgs.push(['them','Thanks for sharing!']);if(cur===m)paintMsgs()},1200)};im.onerror=()=>toast('That file isn’t an image we can read.');im.src=r.result};r.readAsDataURL(f);e.target.value=''});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mi')send()});
+render();
+</script>
+</body>
+</html>

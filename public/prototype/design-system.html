@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Step 1, Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body)}
+main{max-width:480px;margin:0 auto;padding:20px 16px 96px}
+h1,h2{font-family:var(--f-head);margin:0}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.5px}
+h2{font-size:20px;margin-bottom:4px}
+.dim{color:var(--text-dim)}
+.num{font-family:var(--f-num)}
+section{border-top:1px solid var(--line);padding:28px 0}
+.btn{min-height:48px;padding:0 22px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 16px var(--f-body);cursor:pointer;transition:transform .15s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--lamp)}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:48px;padding:0 14px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 14px var(--f-body);cursor:pointer;transition:border-color .15s,background .15s}
+.chip[aria-checked=true]{border-color:var(--lamp);background:var(--surface-2);color:var(--lamp)}
+.chip.static{min-height:32px;display:inline-flex;align-items:center;cursor:default;font-size:13px}
+.chip.good{border-color:var(--match);color:var(--match)}
+.dialwrap{position:relative;max-width:300px;margin:12px auto 0}
+.dialwrap svg{width:100%;display:block;touch-action:none}
+.handle{cursor:grab}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.center b{font:500 28px var(--f-num);color:var(--lamp)}
+.legend{display:flex;gap:16px;font-size:13px;justify-content:center;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px 22px 4px 22px;overflow:hidden}
+.photo{height:220px;position:relative;background:radial-gradient(120% 90% at 30% 20%,#3a2a17,var(--surface-2) 60%,var(--bg))}
+.photo .rings{position:absolute;top:10px;right:10px;width:104px;background:rgba(12,11,10,.7);border-radius:12px;padding:4px}
+.photo .name{position:absolute;left:14px;bottom:12px;font:700 22px var(--f-head)}
+.cbody{padding:14px}
+.friction{margin:12px 0 0;color:var(--friction);font-size:14px}
+.badge{display:inline-flex;align-items:center;gap:4px;color:var(--verified);font-size:12px;position:relative;cursor:help}
+.badge .tip{position:absolute;bottom:130%;left:0;width:190px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);padding:8px;border-radius:6px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}
+.badge:hover .tip,.badge:focus .tip{opacity:1}
+.actions{display:flex;gap:8px;margin-top:14px}.actions .btn{flex:1;padding:0}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.lamp{display:flex;gap:16px;align-items:center}
+.lamp input{flex:1;accent-color:var(--lamp);min-height:48px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<p class="dim num" style="margin:0 0 8px">STEP 1 / 8 · TOKENS + BASE COMPONENTS</p>
+<h1>Nest<span style="color:var(--lamp)">Mate</span></h1>
+<p class="dim">Late-night flat. Warm lamplight on ink-dark walls. Everything below is live: drag the dial, pick a chip, nudge the lamp.</p>
+
+<section>
+<h2>Lamp progress</h2>
+<p class="dim" style="margin:0 0 8px">Onboarding brightens the lamp, one question at a time.</p>
+<div class="lamp">
+<svg width="64" height="72" viewBox="0 0 64 72" aria-hidden="true">
+<defs><radialGradient id="glow"><stop offset="0" stop-color="#FFB547" stop-opacity=".9"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient></defs>
+<circle id="glowc" cx="32" cy="34" r="30" fill="url(#glow)" opacity=".1"/>
+<path d="M18 40 L26 14 H38 L46 40 Z" id="shade" fill="#FFB547" opacity=".2" stroke="var(--lamp)" stroke-width="2"/>
+<path d="M32 40 V62 M20 64 H44" stroke="var(--text-dim)" stroke-width="3" stroke-linecap="round"/>
+</svg>
+<input id="lampr" type="range" min="1" max="10" value="3" aria-label="Onboarding progress">
+<span class="num" id="lampv">3/10</span>
+</div>
+</section>
+
+<section>
+<h2>Buttons</h2>
+<div class="row"><button class="btn">Find my flatmate</button><button class="btn ghost">Maybe later</button></div>
+</section>
+
+<section>
+<h2>Habit chips</h2>
+<p class="dim" style="margin:0">How clean are you, honestly?</p>
+<div class="row" id="clean" role="radiogroup" aria-label="Cleanliness">
+<button class="chip" role="radio" aria-checked="false">Dishes wash themselves</button>
+<button class="chip" role="radio" aria-checked="false">Weekly scrub</button>
+<button class="chip" role="radio" aria-checked="true">Tidy, mostly</button>
+<button class="chip" role="radio" aria-checked="false">Sink is a museum</button>
+<button class="chip" role="radio" aria-checked="false">Kitchen is a lab</button>
+</div>
+</section>
+
+<section>
+<h2>Sleep Dial + Compatibility Rings</h2>
+<p class="dim" style="margin:0">Drag the amber handles (or use arrow keys). Aarav’s sleep is the green arc.</p>
+<div class="dialwrap">
+<svg id="dial" viewBox="0 0 300 300" role="group" aria-label="24-hour sleep dial">
+<circle cx="150" cy="150" r="120" fill="none" stroke="var(--line)" stroke-width="1"/>
+<circle cx="150" cy="150" r="100" fill="none" stroke="var(--surface-2)" stroke-width="16"/>
+<circle cx="150" cy="150" r="78" fill="none" stroke="var(--surface-2)" stroke-width="10"/>
+<g id="ticks"></g>
+<path id="arcB" fill="none" stroke="var(--match)" stroke-width="10" stroke-linecap="round" opacity=".85"/>
+<path id="arcA" fill="none" stroke="var(--lamp)" stroke-width="16" stroke-linecap="round"/>
+<circle id="hb" class="handle" tabindex="0" role="slider" aria-label="Bedtime" r="14" fill="var(--bg)" stroke="var(--lamp)" stroke-width="3"/>
+<circle id="hw" class="handle" tabindex="0" role="slider" aria-label="Wake time" r="14" fill="var(--lamp)" stroke="var(--bg)" stroke-width="3"/>
+</svg>
+<div class="center"><b id="ov">0.0h</b><span class="dim" style="font-size:12px">shared sleep</span></div>
+</div>
+<div class="legend"><span><i style="background:var(--lamp)"></i>You <span class="num" id="tA"></span></span><span><i style="background:var(--match)"></i>Aarav <span class="num" id="tB"></span></span></div>
+</section>
+
+<section>
+<h2>Match card</h2>
+<p class="dim" style="margin:0 0 12px">Rings, three shared habits, one honest friction line. Buttons beside swipes, always.</p>
+<article class="card">
+<div class="photo">
+<div class="rings">
+<svg viewBox="0 0 180 110" role="img" aria-label="Compatibility rings" id="rings">
+<defs><clipPath id="clipA"><circle cx="68" cy="50" r="40"/></clipPath></defs>
+<circle cx="68" cy="50" r="40" fill="none" stroke="var(--text-dim)" stroke-width="3"/>
+<circle id="ringB" cx="112" cy="50" r="40" fill="none" stroke="var(--text-dim)" stroke-width="3"/>
+<circle cx="112" cy="50" r="40" fill="var(--lamp)" opacity=".85" clip-path="url(#clipA)"/>
+<text id="score" x="90" y="104" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono" font-weight="500" font-size="16">0</text>
+</svg>
+</div>
+<div class="name">Aarav, 27</div>
+</div>
+<div class="cbody">
+<span class="badge" tabindex="0">
+<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V3z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 7l2 2 3-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+Selfie verified<span class="tip">A liveness check confirmed this person matches their photos. No image of their ID is stored.</span>
+</span>
+<div class="row" style="margin-top:10px"><span class="chip static good">Both WFH</span><span class="chip static good">Veg kitchen</span><span class="chip static good">Koramangala</span></div>
+<p class="friction" id="fric"></p>
+<div class="actions"><button class="btn ghost" aria-label="Pass">Pass</button><button class="btn ghost" aria-label="Save">Save</button><button class="btn" aria-label="Like">Like</button></div>
+</div>
+</article>
+</section>
+<p class="dim" style="font-size:13px">Defaults used: Bengaluru first, women-only mode in v1, mocked verification. Next up: auth + onboarding.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),C=150;
+const A={b:23,w:7},B={b:1,w:8.5};
+const pt=(h,r)=>{const a=h/24*2*Math.PI-Math.PI/2;return[C+r*Math.cos(a),C+r*Math.sin(a)]};
+const fmt=h=>{h=((h%24)+24)%24;const m=Math.round((h%1)*60);return String(Math.floor(h)).padStart(2,"0")+":"+String(m).padStart(2,"0")};
+const arc=(s,r)=>{const[a,b]=pt(s.b,r),[c,d]=pt(s.w,r),span=((s.w-s.b+24)%24);return`M${a} ${b}A${r} ${r} 0 ${span>12?1:0} 1 ${c} ${d}`};
+const asleep=(t,s)=>s.b<=s.w?(t>=s.b&&t<s.w):(t>=s.b||t<s.w);
+const dur=s=>(s.w-s.b+24)%24||24;
+let tk="";for(let h=0;h<24;h+=3){const[x,y]=pt(h,128),[x2,y2]=pt(h,134),[tx,ty]=pt(h,146);tk+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="var(--text-dim)"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="var(--text-dim)">${h}</text>`}
+$("ticks").innerHTML=tk;
+function render(){
+ $("arcA").setAttribute("d",arc(A,100));$("arcB").setAttribute("d",arc(B,78));
+ const[bx,by]=pt(A.b,100),[wx,wy]=pt(A.w,100);
+ $("hb").setAttribute("cx",bx);$("hb").setAttribute("cy",by);$("hw").setAttribute("cx",wx);$("hw").setAttribute("cy",wy);
+ $("hb").setAttribute("aria-valuetext",fmt(A.b));$("hw").setAttribute("aria-valuetext",fmt(A.w));
+ let n=0;for(let i=0;i<96;i++){const t=i/4;if(asleep(t,A)&&asleep(t,B))n++}
+ const o=n/4,score=Math.round(Math.min(100,o/Math.max(dur(A),dur(B))*100));
+ $("ov").textContent=o.toFixed(1)+"h";$("score").textContent=score;
+ $("tA").textContent=fmt(A.b)+"–"+fmt(A.w);$("tB").textContent=fmt(B.b)+"–"+fmt(B.w);
+ const bad=score<70;$("ringB").setAttribute("stroke",bad?"var(--friction)":"var(--match)");$("ringB").classList.toggle("pulse",bad);
+ const gap=Math.abs(((A.b-B.b+36)%24)-12);const d=Math.min((A.b-B.b+24)%24,(B.b-A.b+24)%24);
+ $("fric").textContent=d<1?"Your bedtimes line up. Suspiciously well.":`You sleep at ${fmt(A.b)}, Aarav sleeps at ${fmt(B.b)}. Earplugs may be involved.`;
+}
+function drag(el,key){
+ const move=e=>{const r=$("dial").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*300-C,y=(e.clientY-r.top)/r.height*300-C;
+  let h=((Math.atan2(y,x)+Math.PI/2+2*Math.PI)%(2*Math.PI))/(2*Math.PI)*24;A[key]=Math.round(h*2)/2%24;render()};
+ el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);el.addEventListener("pointermove",move)});
+ el.addEventListener("pointerup",()=>el.removeEventListener("pointermove",move));
+ el.addEventListener("keydown",e=>{const k=e.key==="ArrowRight"||e.key==="ArrowUp"?.5:e.key==="ArrowLeft"||e.key==="ArrowDown"?-.5:0;if(k){e.preventDefault();A[key]=(A[key]+k+24)%24;render()}});
+}
+drag($("hb"),"b");drag($("hw"),"w");render();
+document.querySelectorAll("#clean .chip").forEach(c=>c.onclick=()=>{document.querySelectorAll("#clean .chip").forEach(x=>x.setAttribute("aria-checked",x===c))});
+function lamp(){const v=+$("lampr").value;$("lampv").textContent=v+"/10";$("glowc").style.opacity=v/10;$("shade").style.opacity=.2+v*.08}
+$("lampr").oninput=lamp;lamp();
+</script>
+</body>
+</html>

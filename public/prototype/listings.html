@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Step 7, Listings and Payments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body)}
+#app{max-width:480px;margin:0 auto;padding:16px 16px 100px}
+h1,h2{font-family:var(--f-head);margin:0;letter-spacing:-.4px}h1{font-size:30px}h2{font-size:22px}
+h3{font:600 12px var(--f-body);color:var(--text-dim);margin:22px 0 8px;text-transform:uppercase;letter-spacing:.08em}
+.dim{color:var(--text-dim)}.sm{font-size:13px}.ok{color:var(--match)}.num{font-family:var(--f-num)}
+.btn{min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 15px var(--f-body);cursor:pointer}
+.btn.gh{background:transparent;color:var(--lamp)}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.w{width:100%}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.tabs,.row{display:flex;flex-wrap:wrap;gap:8px}.tabs{margin:14px 0}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.chip{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 14px var(--f-body);cursor:pointer}
+.chip[aria-pressed=true],.chip[aria-selected=true]{border-color:var(--lamp);color:var(--lamp);background:var(--surface-2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px 20px 4px 20px;padding:14px;margin-top:12px}
+.card.l{cursor:pointer}.card.plus{border-color:var(--lamp)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.rent{font:500 24px var(--f-num);color:var(--lamp)}.rent small{font-size:13px;color:var(--text-dim)}
+.fit{display:flex;align-items:center;gap:4px;flex:none}.fit b{color:var(--lamp);font-size:20px}
+.tag{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--text-dim)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--verified);position:relative;cursor:help}.badge.n{color:var(--text-dim)}
+.badge .tip{position:absolute;bottom:130%;left:0;width:200px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);padding:8px;border-radius:6px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}.badge:hover .tip,.badge:focus .tip{opacity:1}
+.fr{margin:10px 0 0;color:var(--friction);font-size:14px}
+label.f{display:block;margin-top:14px;font-size:13px;color:var(--text-dim)}
+input,select{width:100%;min-height:48px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 12px;font:400 16px var(--f-body);margin-top:4px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.kv b{text-align:right}
+ul.t{margin:0;padding-left:20px}ul.t li{margin:6px 0}
+#sheet{display:none;position:fixed;inset:0;background:rgba(12,11,10,.82);align-items:flex-end;justify-content:center;z-index:9}
+.sp{background:var(--surface);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;border:1px solid var(--line)}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+#nav button{flex:1;max-width:120px;min-height:56px;background:none;border:0;color:var(--text-dim);font:400 14px var(--f-body)}#nav button[aria-current]{color:var(--lamp);font-weight:600;border-top:2px solid var(--lamp)}#nav button:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--lamp);padding:12px 18px;border-radius:999px;opacity:0;transition:opacity .2s;z-index:10;max-width:90vw;font-size:14px;pointer-events:none;text-align:center}
+.gth{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.th{position:relative;aspect-ratio:4/3;border-radius:4px 14px 4px 14px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}.th img{width:100%;height:100%;object-fit:cover}.th.add{display:flex;flex-direction:column;align-items:center;justify-content:center;border-style:dashed;color:var(--lamp);font:600 13px var(--f-body);cursor:pointer}
+.fl{width:100%;height:160px;object-fit:cover;border-radius:4px 16px 4px 16px;margin-bottom:10px;display:block}.gal{display:flex;gap:8px;overflow-x:auto;margin-top:12px}.gal img{height:150px;border-radius:8px;flex:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="sheet"><div class="sp" id="sb" role="dialog" aria-modal="true"></div></div><div id="toast" role="status"></div>
+<nav id="nav" aria-label="Main"><button disabled>Discover</button><button aria-current="page">Listings</button><button disabled>Chats</button><button disabled>Profile</button></nav>
+<script>
+const $=s=>document.querySelector(s);
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+const fd=d=>new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const LOC={'Bengaluru':['Koramangala','HSR Layout','Indiranagar','Whitefield','Bellandur','JP Nagar'],'Pune':['Kothrud','Viman Nagar','Baner','Hinjewadi','Kharadi'],'Hyderabad':['Gachibowli','Madhapur','Kondapur','Hitech City','Jubilee Hills'],'Delhi NCR':['Gurugram Sector 56','Noida Sector 62','Saket','Dwarka','Lajpat Nagar'],'Mumbai':['Andheri West','Powai','Bandra','Thane','Navi Mumbai Vashi'],'Chennai':['Adyar','OMR','Velachery'],'Lucknow':['Gomti Nagar','Hazratganj','Aliganj','Indira Nagar','Alambagh']};
+const AM=['WiFi','AC','Washing machine','Power backup','Parking','Geyser','Fridge','Cook'];
+const mk=(id,city,loc,title,rent,dep,furn,am,from,fm,fit,fr,ver)=>({id,city,loc,title,rent,dep,furn,am,from,fm,fit,fr,ver});
+let L=[mk('1','Bengaluru','Koramangala','Room in 2BHK',14500,29000,'Semi-furnished',['WiFi','AC','Washing machine','Power backup'],'1 Dec 2026','Meghana, 24',84,'Tidiness gap: you’re 4/5, they’re 3/5',1),
+mk('2','Bengaluru','HSR Layout','Room in 3BHK',11000,22000,'Furnished',['WiFi','Geyser','Fridge'],'15 Dec 2026','Rohan and Karthik',68,'Guests: you say sometimes, they say open door',1),
+mk('3','Pune','Baner','Room in 2BHK',12000,24000,'Semi-furnished',['WiFi','Parking','Geyser'],'1 Jan 2027','Neha, 25',88,'You sleep at 23:00, they sleep at 23:30',1),
+mk('4','Hyderabad','Madhapur','Room in 2BHK',10500,21000,'Furnished',['WiFi','AC','Fridge','Cook'],'20 Nov 2026','Pooja, 28',79,'Work: you’re hybrid, they’re WFH',0),
+mk('5','Delhi NCR','Gurugram Sector 56','Room in 3BHK',16000,32000,'Furnished',['WiFi','AC','Power backup','Parking'],'5 Dec 2026','Aarav and Vikram',61,'Smoking: you say never, they say outside only',1),
+mk('6','Mumbai','Powai','Room in 2BHK',18500,55000,'Semi-furnished',['WiFi','Geyser','Washing machine'],'1 Dec 2026','Kunal, 24',73,'Budgets barely meet: ₹12k–22k vs ₹18k–30k',1),
+mk('7','Lucknow','Gomti Nagar','Room in 2BHK',7500,15000,'Furnished',['WiFi','AC','Power backup','Geyser'],'1 Dec 2026','Ayesha, 25',86,'You sleep at 23:00, they sleep at 23:30',1),
+mk('8','Lucknow','Indira Nagar','Room in 3BHK',6000,12000,'Semi-furnished',['WiFi','Parking','Cook'],'10 Dec 2026','Prerna, 26',77,'Pets: you’re okay with pets, they have one',0)];
+const PLANS=[[199,'Basic','Verified badge, 30 days'],[349,'Boost','Badge, 30 days, top of feed for 7 days'],[499,'Premium','Badge, 30 days, featured and priority']];
+const today=new Date().toISOString().slice(0,10);
+let tab='browse',cf='All',plus=false,F={city:'Lucknow',loc:'Gomti Nagar',rent:'',dep:'',furn:'Semi-furnished',am:[],photos:[],from:'',fm:'1',ph:false,pr:false,plan:199};
+const ring=s=>`<svg viewBox='0 0 64 40' width='40' aria-hidden='true'><defs><clipPath id='c${s}'><circle cx='24' cy='20' r='16'/></clipPath></defs><circle cx='24' cy='20' r='16' fill='none' stroke='#9A9183' stroke-width='2'/><circle cx='40' cy='20' r='16' fill='none' stroke='${s>=70?'#7FD6A8':'#FF6B4A'}' stroke-width='2'/><circle cx='40' cy='20' r='16' fill='#FFB547' opacity='${(.2+s/130).toFixed(2)}' clip-path='url(#c${s})'/></svg>`;
+const shield=`<svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 1l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V3z' fill='none' stroke='currentColor' stroke-width='1.5'/><path d='M4.5 7l2 2 3-4' fill='none' stroke='currentColor' stroke-width='1.5'/></svg>`;
+const vb=l=>l.ver?`<span class='badge' tabindex='0'>${shield}Verified listing<span class='tip'>Geotagged photos and owner or tenant proof were checked.</span></span>`:`<span class='badge n' tabindex='0'>Not verified yet<span class='tip'>The poster hasn’t added geotagged photos and proof yet. Be extra careful.</span></span>`;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2800)}
+function openSheet(h){$('#sb').innerHTML=h;$('#sheet').style.display='flex';const f=$('#sb button');if(f)f.focus()}
+function closeSheet(){$('#sheet').style.display='none'}
+function render(){$('#app').innerHTML=`<h1>Listings</h1><div class='tabs' role='tablist'><button class='chip' role='tab' data-t='browse' aria-selected='${tab==='browse'}'>Browse rooms</button><button class='chip' role='tab' data-t='post' aria-selected='${tab==='post'}'>Post a room</button></div>`+(tab==='browse'?browse():post())}
+function browse(){const ls=L.filter(l=>cf==='All'||l.city===cf);
+ return`<div class='scroll' role='group' aria-label='City'>${['All',...Object.keys(LOC)].map(c=>`<button class='chip' data-c='${c}' aria-pressed='${cf===c}'>${c}</button>`).join('')}</div>`+
+ (plus?`<div class='card plus'><b>You’re on NestMate Plus</b><div class='dim sm'>Liked you: Ayesha, Shivam, Neha. Say hi first.</div></div>`:`<div class='card plus'><div class='top'><div><b>NestMate Plus · ₹149/month</b><div class='dim sm'>Unlimited matches, see who liked you, advanced filters.</div></div><button class='btn' data-x='plus'>See Plus</button></div></div>`)+
+ (ls.length?ls.map(l=>`<article class='card l' data-l='${l.id}' tabindex='0' aria-label='${l.title} in ${l.loc}, ${inr(l.rent)} per month'>${l.photos&&l.photos[0]?`<img class='fl' src='${l.photos[0]}' alt='Photo of the flat'>`:''}<div class='top'><div><div class='rent'>${inr(l.rent)}<small>/month</small></div><div class='dim sm'>${l.title} · ${l.loc}, ${l.city}</div></div>${l.mine?`<span class='ok sm'>Yours</span>`:`<div class='fit'>${ring(l.fit)}<b class='num'>${l.fit}</b></div>`}</div><div class='row' style='margin-top:10px'>${l.am.slice(0,3).map(a=>`<span class='tag'>${a}</span>`).join('')}</div><div class='top' style='margin-top:10px;align-items:center'>${vb(l)}<span class='dim sm'>from ${l.from}</span></div>${l.mine?`<p class='ok sm' style='margin:8px 0 0'>Live until ${l.until}</p>`:`<p class='fr'>${l.fr}</p>`}</article>`).join(''):`<div class='card'><b>No rooms here yet.</b><p class='dim' style='margin:6px 0 0'>Be the first in ${cf}. Post yours and get matched with people who fit.</p></div>`)}
+function ok(){return F.rent>=2000&&F.loc&&F.from&&F.photos.length>0&&F.ph&&F.pr}
+function post(){return`<p class='dim'>Verified listings show their fit with each seeker. You pay once per listing, no subscription.</p>
+<label class='f'>City<select data-f='city'>${Object.keys(LOC).map(c=>`<option ${F.city===c?'selected':''}>${c}</option>`).join('')}</select></label>
+<label class='f'>Area<select data-f='loc'>${LOC[F.city].map(c=>`<option ${F.loc===c?'selected':''}>${c}</option>`).join('')}</select></label>
+<label class='f'>Monthly rent (₹)<input type='number' inputmode='numeric' data-f='rent' min='2000' value='${F.rent}' placeholder='e.g. 8000'></label>
+<label class='f'>Deposit (₹)<input type='number' inputmode='numeric' data-f='dep' value='${F.dep}' placeholder='e.g. 16000'></label>
+<label class='f'>Furnishing<select data-f='furn'>${['Unfurnished','Semi-furnished','Furnished'].map(c=>`<option ${F.furn===c?'selected':''}>${c}</option>`).join('')}</select></label>
+<label class='f'>Available from<input type='date' data-f='from' min='${today}' value='${F.from}'></label>
+<label class='f'>Current flatmates<select data-f='fm'>${[0,1,2,3].map(c=>`<option ${F.fm==c?'selected':''}>${c}</option>`).join('')}</select></label>
+<h3>Amenities</h3><div class='row'>${AM.map(a=>`<button class='chip' data-am='${a}' aria-pressed='${F.am.includes(a)}'>${a}</button>`).join('')}</div>
+<h3>Photos of the flat (required)</h3><div class='gth'>${F.photos.map((x,i)=>`<div class='th'><img src='${x}' alt='Flat photo ${i+1}'><button class='btn gh' style='min-height:32px;padding:0 8px;font-size:12px;position:absolute;top:4px;right:4px;background:var(--bg)' data-rp='${i}' aria-label='Remove photo ${i+1}'>Remove</button></div>`).join('')}${F.photos.length<5?`<label class='th add'><span style='font-size:26px' aria-hidden='true'>+</span>Add photo<input type='file' accept='image/*' multiple id='fp' style='position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;width:100%' aria-label='Add flat photos'></label>`:''}</div><p class='dim sm'>Add 1 to 5 real photos of the actual flat: the room, kitchen and bathroom. No stock or AI-made pictures. Photos are shrunk on your device.</p>
+<h3>Verification (demo)</h3><div class='card' style='margin-top:0'><div class='top' style='align-items:center'><span>Geotagged photo of the flat</span><button class='btn gh' data-v='ph' ${F.ph?'disabled':''}>${F.ph?'Added':'Add'}</button></div></div><div class='card'><div class='top' style='align-items:center'><span>Owner or tenant proof</span><button class='btn gh' data-v='pr' ${F.pr?'disabled':''}>${F.pr?'Added':'Add'}</button></div></div>
+<h3>Choose a plan</h3><div class='row' role='radiogroup' aria-label='Plan' style='flex-direction:column'>${PLANS.map(p=>`<button class='chip' style='text-align:left;border-radius:8px;min-height:56px' role='radio' data-pl='${p[0]}' aria-pressed='${F.plan===p[0]}'><b>${p[1]} · ₹${p[0]}</b><div class='sm dim'>${p[2]}</div></button>`).join('')}</div>
+<button class='btn w' id='pay' data-x='paylist' style='margin-top:18px' ${ok()?'':'disabled'}>Pay ₹${F.plan} with UPI</button><p class='dim sm' id='why'>${ok()?'':'Add rent, a date, at least one flat photo and both proofs to continue.'}</p>`}
+function detail(l){const kv=(a,b)=>`<div class='kv'><span class='dim'>${a}</span><b>${b}</b></div>`;
+ openSheet(`<div class='top'><div><h2>${l.title}</h2><div class='dim sm'>${l.loc}, ${l.city}</div></div>${l.mine?'':`<div class='fit'>${ring(l.fit)}<b class='num'>${l.fit}</b></div>`}</div>${l.photos&&l.photos.length?`<div class='gal'>${l.photos.map((x,i)=>`<img src='${x}' alt='Flat photo ${i+1}'>`).join('')}</div>`:''}<div style='margin:10px 0'>${vb(l)}</div>${kv('Rent',inr(l.rent)+' / month')}${kv('Deposit',l.dep?inr(l.dep):'Not set')}${kv('Furnishing',l.furn)}${kv('Available from',l.from)}${kv('Current flatmates',l.fm)}<h3>Amenities</h3><div class='row'>${l.am.map(a=>`<span class='tag'>${a}</span>`).join('')||'<span class="dim sm">None listed</span>'}</div>${l.mine?'':`<h3>Your fit with the poster</h3><p class='ok' style='margin:0'>${l.fit}/100 on lifestyle, from your profile.</p><p class='fr'>${l.fr}</p>`}<button class='btn w' style='margin-top:18px' data-x='like' data-id='${l.id}'>${l.mine?'Close':'Like this room'}</button><button class='btn gh w' style='margin-top:8px' data-x='close'>Back</button>`)}
+function checkout(item,amt,cb){window._cb=cb;openSheet(`<h2>Razorpay (demo)</h2><p class='dim'>${item} · <b class='num' style='color:var(--lamp)'>₹${amt}</b></p><label class='f'>UPI ID<input type='text' id='upi' placeholder='name@upi' autocomplete='off' autocapitalize='off'></label><p class='dim sm'>Demo only. No real payment is made and nothing is charged.</p><p class='sm' id='ue' style='color:var(--friction)'></p><button class='btn w' data-x='pay'>Pay ₹${amt}</button><button class='btn gh w' style='margin-top:8px' data-x='close'>Cancel</button>`)}
+function publish(){const d=new Date();d.setDate(d.getDate()+30);L.unshift({...mk('y'+Date.now(),F.city,F.loc,`Room · ${F.fm} flatmate${F.fm==1?'':'s'}`,+F.rent,+F.dep||0,F.furn,F.am,fd(F.from),F.fm+' current',0,'',1),mine:1,photos:F.photos,until:fd(d)});cf=F.city;tab='browse';F={...F,rent:'',dep:'',am:[],photos:[],from:'',ph:false,pr:false};closeSheet();render();toast('Your verified listing is live for 30 days.')}
+document.addEventListener('click',e=>{const b=e.target.closest('button,article');if(!b)return;const d=b.dataset;
+ if(d.t){tab=d.t;render()}else if(d.c){cf=d.c;render()}
+ else if(d.l){detail(L.find(l=>l.id===d.l))}
+ else if(d.am){const a=d.am;F.am=F.am.includes(a)?F.am.filter(x=>x!==a):[...F.am,a];b.setAttribute('aria-pressed',F.am.includes(a))}
+ else if(d.rp!==undefined){F.photos.splice(+d.rp,1);render()}
+ else if(d.pl){F.plan=+d.pl;render()}else if(d.v){F[d.v]=true;render()}
+ else if(d.x==='close')closeSheet();
+ else if(d.x==='like'){closeSheet();if(!d.id.startsWith('y'))toast('Liked. If they like you back, a chat opens.')}
+ else if(d.x==='plus')openSheet(`<h2>NestMate Plus</h2><p class='dim'>₹149 per month. Cancel anytime.</p><ul class='t'><li>Unlimited matches</li><li>See who liked you</li><li>Advanced filters</li><li>Priority in the feed</li></ul><p class='dim sm'>No ads in your match feed. We never sell your data.</p><button class='btn w' style='margin-top:14px' data-x='payplus'>Continue with UPI</button><button class='btn gh w' style='margin-top:8px' data-x='close'>Maybe later</button>`)
+ else if(d.x==='payplus')checkout('NestMate Plus, 1 month',149,()=>{plus=true;closeSheet();render();toast('Welcome to NestMate Plus.')})
+ else if(d.x==='paylist')checkout(`Verified listing, ${PLANS.find(p=>p[0]===F.plan)[1]}`,F.plan,publish)
+ else if(d.x==='pay'){const v=$('#upi').value.trim();if(!/^[\w.\-]{2,}@[a-z]{2,}$/i.test(v))return $('#ue').textContent='Enter a valid UPI ID, like name@upi.';$('#sb').innerHTML=`<h2>Processing…</h2><p class='dim'>Approve the request in your UPI app. (Demo: automatic.)</p>`;setTimeout(()=>{$('#sb').innerHTML=`<h2 class='ok'>Payment successful</h2><p class='dim'>Demo payment id: <span class='num'>pay_DEMO${Math.random().toString(36).slice(2,8).toUpperCase()}</span><br>No real money moved.</p><button class='btn w' data-x='done'>Done</button>`},1600)}
+ else if(d.x==='done'){const f=window._cb;window._cb=null;if(f)f()}});
+document.addEventListener('input',e=>{const k=e.target.dataset.f;if(!k)return;F[k]=e.target.value;if(k==='city'){F.loc=LOC[F.city][0];render();return}if(k==='rent'||k==='from'){const p=$('#pay');if(p){p.disabled=!ok();$('#why').textContent=ok()?'':'Add rent, a date, at least one flat photo and both proofs to continue.'}}});
+document.addEventListener('change',e=>{if(e.target.id!=='fp')return;const fs=[...e.target.files].slice(0,5-F.photos.length);let n=fs.length;if(!n)return;fs.forEach(f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);F.photos.push(c.toDataURL('image/jpeg',.7));if(--n===0)render()};im.onerror=()=>{toast('One file wasn’t a readable image.');if(--n===0)render()};im.src=r.result};r.readAsDataURL(f)})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.dataset.l)detail(L.find(l=>l.id===e.target.dataset.l))});
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+render();
+</script>
+</body>
+</html>

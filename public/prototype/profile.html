@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body)}
+#app{max-width:480px;margin:0 auto;padding:16px 16px 110px}
+h1,h2{font-family:var(--f-head);margin:0;letter-spacing:-.4px}h1{font-size:30px}h2{font-size:22px}
+h3{font:600 12px var(--f-body);color:var(--text-dim);margin:24px 0 8px;text-transform:uppercase;letter-spacing:.08em}
+.dim{color:var(--text-dim)}.sm{font-size:13px}.ok{color:var(--match)}.num{font-family:var(--f-num)}
+.btn{min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 15px var(--f-body);cursor:pointer}
+.btn.gh{background:transparent;color:var(--lamp)}.btn.w{width:100%}.btn.sm2{min-height:40px;padding:0 12px;font-size:13px}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 14px var(--f-body);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp);background:var(--surface-2)}
+.tag{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--text-dim)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px 20px 4px 20px;padding:14px;margin-top:12px}
+.meter{height:6px;background:var(--line);border-radius:3px;margin:8px 0}.meter i{display:block;height:100%;background:var(--lamp);border-radius:3px;transition:width .25s}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ph{aspect-ratio:3/4;border-radius:4px 16px 4px 16px;overflow:hidden;position:relative;background:radial-gradient(120% 90% at 30% 20%,#4a3419,var(--surface-2) 60%,var(--bg));border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:rgba(255,181,71,.5);font:700 40px var(--f-head)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph button{position:absolute;top:4px;right:4px;z-index:2}
+.add{border-style:dashed;cursor:pointer;font:600 14px var(--f-body);color:var(--lamp);flex-direction:column;gap:2px}
+label.f{display:block;margin-top:14px;font-size:13px;color:var(--text-dim)}
+input,select,textarea{width:100%;min-height:48px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 12px;font:400 16px var(--f-body);margin-top:4px}
+textarea{min-height:88px;padding:12px;resize:vertical}input[type=range]{padding:0;accent-color:var(--lamp)}
+.v{float:right;font-family:var(--f-num);color:var(--lamp)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.kv b{text-align:right}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:4}.bar div{max-width:480px;margin:0 auto;display:flex;gap:8px}.bar .btn{flex:1}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+#nav button{flex:1;max-width:120px;min-height:56px;background:none;border:0;color:var(--text-dim);font:400 14px var(--f-body)}#nav button[aria-current]{color:var(--lamp);font-weight:600;border-top:2px solid var(--lamp)}#nav button:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--lamp);padding:12px 18px;border-radius:999px;opacity:0;transition:opacity .2s;z-index:10;max-width:90vw;font-size:14px;pointer-events:none;text-align:center}
+#sheet{display:none;position:fixed;inset:0;background:rgba(12,11,10,.85);align-items:flex-end;justify-content:center;z-index:9}
+.sp{background:var(--surface);width:100%;max-width:480px;max-height:92vh;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;border:1px solid var(--line)}
+.pc{background:var(--bg);border:1px solid var(--line);border-radius:4px 28px 4px 28px;overflow:hidden}
+.pph{height:260px;position:relative;background:radial-gradient(120% 90% at 30% 20%,#4a3419,var(--surface-2) 60%,var(--bg));display:flex;align-items:center;justify-content:center}.pph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ini{font:700 110px var(--f-head);color:rgba(255,181,71,.35)}.rgs{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:6px;background:rgba(12,11,10,.7);border-radius:12px;padding:4px 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="sheet"><div class="sp" id="sb" role="dialog" aria-modal="true" aria-label="Profile preview"></div></div><div id="toast" role="status"></div>
+<nav id="nav" aria-label="Main"><button disabled>Discover</button><button disabled>Listings</button><button disabled>Chats</button><button aria-current="page">Profile</button></nav>
+<script>
+const $=s=>document.querySelector(s);
+const LOC={'Bengaluru':['Koramangala','HSR Layout','Indiranagar','Whitefield','Bellandur','JP Nagar'],'Pune':['Kothrud','Viman Nagar','Baner','Hinjewadi','Kharadi'],'Hyderabad':['Gachibowli','Madhapur','Kondapur','Hitech City','Jubilee Hills'],'Delhi NCR':['Gurugram Sector 56','Noida Sector 62','Saket','Dwarka','Lajpat Nagar'],'Mumbai':['Andheri West','Powai','Bandra','Thane','Navi Mumbai Vashi'],'Chennai':['Adyar','OMR','Velachery'],'Lucknow':['Gomti Nagar','Hazratganj','Aliganj','Indira Nagar','Alambagh']};
+const HT=['Asthma','Diabetes','Epilepsy','Heart condition','Allergy','Mental health condition','Needs regular medication','Other long-term illness'];
+const HV={me:'Only me',match:'People I’ve matched and chatted with',all:'Anyone who views my profile'};
+const LANG=['Hindi','English','Urdu','Tamil','Telugu','Kannada','Marathi','Bengali','Gujarati','Punjabi'];
+const OPT={work:['WFH','Office','Hybrid'],smk:['Never','Outside only','Yes'],drk:['Never','Socially','Often'],pet:['Have a pet','Okay with pets','Allergic'],gst:['Rarely','Sometimes','Open-door policy'],noi:['Library mode','Normal','Speaker enthusiast'],food:['Veg','Non-veg','Eggetarian'],exp:['Split everything','Separate groceries'],partner:['Never','Sometimes','Often','My partner lives with me']};
+const LBL={work:'Work style',smk:'Smoking',drk:'Drinking',pet:'Pets',gst:'Guests',noi:'Noise',food:'Food',exp:'Expenses',partner:'Partner staying over'};
+const CLEAN=['Dishes wash themselves','Weekly scrub','Tidy, mostly','Sink is a museum','Kitchen is a lab'];
+let P={name:'Riya',age:25,gender:'Woman',occ:'Product designer',city:'Lucknow',who:'Just me',locs:['Gomti Nagar'],b:[7000,12000],move:'',lease:'11',langs:['Hindi','English'],bio:'',about:'',health:{on:false,tags:[],note:'',vis:'match'},photos:[],ls:{sb:23,sw:7,work:'Hybrid',clean:3,smk:'Never',drk:'Socially',pet:'Okay with pets',gst:'Sometimes',noi:'Normal',food:'Veg',exp:'Split everything',partner:'Never'}};
+let E=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+(h%1?'30':'00');
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
+function done(p){return[['a photo',p.photos.length>0],['your name',!!p.name.trim()],['your age',p.age>=18],['gender',!!p.gender],['occupation',!!p.occ.trim()],['city',!!p.city],['an area you like',p.locs.length>0],['a move-in date',!!p.move],['languages',p.langs.length>0],['a short bio (10+ characters)',p.bio.trim().length>=10],['an About me section (30+ characters)',p.about.trim().length>=30],['budget',true],['lifestyle',true]]}
+function view(){E=null;const d=done(P),n=d.filter(x=>x[1]).length,pc=Math.round(n/d.length*100),miss=d.filter(x=>!x[1]).map(x=>x[0]);
+ $('#nav').style.display='flex';
+ $('#app').innerHTML=`<div class='row' style='justify-content:space-between'><h1>Your profile</h1><div class='row'><button class='btn gh' data-a='prev'>Preview</button><button class='btn gh' data-a='edit'>Edit</button></div></div>
+<div class='card'><div class='row' style='justify-content:space-between'><b>Profile ${pc}% complete</b><span class='num dim sm'>${n}/${d.length}</span></div><div class='meter' role='progressbar' aria-label='Profile completion' aria-valuenow='${pc}' aria-valuemin='0' aria-valuemax='100'><i style='width:${pc}%'></i></div><p class='dim sm' style='margin:0'>${miss.length?'Still to add: '+miss.join(', ')+'. Aim for 80% or more.':'All done. You look like a very organised flatmate.'}</p></div>
+<div class='photos'>${[0,1,2].map(i=>`<div class='ph'>${P.photos[i]?`<img src='${P.photos[i]}' alt='Your photo ${i+1}'>`:`<span aria-hidden='true'>${i?'':esc(P.name[0]||'?')}</span>`}</div>`).join('')}</div>
+<h2 style='margin-top:16px'>${esc(P.name)||'Your name'}, ${P.age||'?'}</h2><div class='dim'>${esc(P.occ)||'Add your occupation'} · ${P.locs[0]||P.city||'Add an area'}${P.city?', '+P.city:''}</div>
+<p style='margin:10px 0'>${P.bio.trim()?esc(P.bio):`<span class='dim'>No bio yet. Flatmates like a little personality.</span>`}</p>
+<div class='row'><span class='tag'>${P.who}</span><span class='tag num'>${inr(P.b[0])} – ${inr(P.b[1])}</span>${P.move?`<span class='tag'>Move-in ${new Date(P.move).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span>`:''}<span class='tag'>${P.lease} month lease</span>${P.langs.map(l=>`<span class='tag'>${l}</span>`).join('')}</div>
+<h3>About me</h3><div class='card' style='margin-top:0'>${P.about.trim()?`<p style='margin:0;white-space:pre-wrap'>${esc(P.about)}</p>`:`<p class='dim' style='margin:0'>Nothing here yet. Tell people what living with you is really like. Tap Edit to write it.</p>`}</div><h3>Health note (optional)</h3><div class='card' style='margin-top:0'>${P.health.on?`<div class='row'>${P.health.tags.map(t=>`<span class='tag'>${esc(t)}</span>`).join('')}</div>${P.health.note.trim()?`<p style='margin:8px 0 0;white-space:pre-wrap'>${esc(P.health.note)}</p>`:''}<p class='dim sm' style='margin:8px 0 0'>Visible to: ${HV[P.health.vis]}</p>`:`<p class='dim' style='margin:0'>Not shared. This is completely optional.</p>`}</div><h3>Verification</h3><div class='row'><span class='tag' style='color:var(--verified)'>Phone verified</span><a class='tag' style='color:var(--lamp);text-decoration:none;min-height:44px' target='_blank' rel='noopener' href='https://claude.ai/artifact/CX97xYhy15av8fJMotjZEE'>Verify my face</a></div>
+<h3>Lifestyle fingerprint</h3><div class='card' style='margin-top:0;padding:4px 14px'><div class='kv'><span class='dim'>Sleep</span><b class='num'>${fmt(P.ls.sb)} – ${fmt(P.ls.sw)}</b></div><div class='kv'><span class='dim'>Cleanliness</span><b>${CLEAN[P.ls.clean-1]}</b></div>${Object.keys(OPT).map(k=>`<div class='kv'><span class='dim'>${LBL[k]}</span><b>${P.ls[k]}</b></div>`).join('')}</div>`}
+const sel=(k,l,o,v,sec)=>`<label class='f'>${l}<select data-${sec||'f'}='${k}'>${o.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select></label>`;
+const hrs=[...Array(48)].map((_,i)=>i/2);
+function edit(){$('#nav').style.display='none';
+ $('#app').innerHTML=`<h2>Edit profile</h2>
+<h3>Photos (up to 3)</h3><div class='photos'>${[0,1,2].map(i=>E.photos[i]?`<div class='ph'><img src='${E.photos[i]}' alt='Photo ${i+1}'><button class='btn sm2' data-rm='${i}' aria-label='Remove photo ${i+1}'>Remove</button></div>`:(i===E.photos.length?`<label class='ph add'><span style='font-size:28px'>+</span>Add<input type='file' accept='image/*' id='pf' style='position:absolute;opacity:0;inset:0;cursor:pointer;min-height:0' aria-label='Add photo'></label>`:`<div class='ph'></div>`)).join('')}</div><p class='dim sm'>Photos are shrunk on your device so the app stays fast on slow 4G, and only shared after you both agree in chat. Use a clear photo of your own face: no filters, no AI-made pictures. Real face verification (live camera) is on the Trust page.</p>
+<label class='f'>First name<input data-f='name' value='${esc(E.name)}' maxlength='30'></label>
+<label class='f'>Age<input type='number' data-f='age' value='${E.age}' min='18' max='60' inputmode='numeric'></label>
+${sel('gender','Gender',['Woman','Man','Non-binary'],E.gender)}
+${sel('who','Who is looking',['Just me','We’re a couple','2 to 3 friends together'],E.who)}
+<label class='f'>Occupation<input data-f='occ' value='${esc(E.occ)}' maxlength='40'></label>
+<label class='f'>Bio <span class='v' id='bc'>${E.bio.length} / 150</span><textarea data-f='bio' maxlength='150' placeholder='One line about you. Mention your best habit.'>${esc(E.bio)}</textarea></label>
+<h3>About me</h3><label class='f' style='margin-top:0'>Write about yourself <span class='v' id='ac'>${E.about.length} / 500</span><textarea data-f='about' id='ab' maxlength='500' style='min-height:140px' placeholder='What’s a normal day like? What are you like to live with?'>${esc(E.about)}</textarea></label><p class='dim sm' style='margin:8px 0 4px'>Stuck? Tap a prompt to start:</p><div class='row'>${['My best flatmate habit is…','What drives me mad is…','A typical weekend for me…','My ideal flatmate is…'].map(p=>`<button class='chip' data-pr='${esc(p)}'>${esc(p)}</button>`).join('')}</div><p class='dim sm'>Keep it friendly. Don’t share your phone number, address or other private details.</p>
+${sel('city','City',Object.keys(LOC),E.city)}
+<h3>Areas you like</h3><div class='row'>${(LOC[E.city]||[]).map(l=>`<button class='chip' data-loc='${l}' aria-pressed='${E.locs.includes(l)}'>${l}</button>`).join('')}</div>
+<label class='f'>Budget <span class='v' id='bv'>${inr(E.b[0])} – ${inr(E.b[1])}</span></label><input type='range' data-b='0' min='3000' max='60000' step='1000' value='${E.b[0]}' aria-label='Minimum budget'><input type='range' data-b='1' min='3000' max='60000' step='1000' value='${E.b[1]}' aria-label='Maximum budget'>
+<label class='f'>Move-in date<input type='date' data-f='move' value='${E.move}'></label>
+${sel('lease','Lease length (months)',['6','11','12','24'],E.lease)}
+<h3>Languages</h3><div class='row'>${LANG.map(l=>`<button class='chip' data-lg='${l}' aria-pressed='${E.langs.includes(l)}'>${l}</button>`).join('')}</div>
+<h3>Lifestyle fingerprint</h3>
+<label class='f'>Bedtime<select data-ls='sb'>${hrs.map(h=>`<option value='${h}' ${h===E.ls.sb?'selected':''}>${fmt(h)}</option>`).join('')}</select></label>
+<label class='f'>Wake up<select data-ls='sw'>${hrs.map(h=>`<option value='${h}' ${h===E.ls.sw?'selected':''}>${fmt(h)}</option>`).join('')}</select></label>
+<label class='f'>Cleanliness<select data-ls='clean'>${CLEAN.map((c,i)=>`<option value='${i+1}' ${i+1===E.ls.clean?'selected':''}>${c}</option>`).join('')}</select></label>
+${Object.keys(OPT).map(k=>sel(k,LBL[k],OPT[k],E.ls[k],'ls')).join('')}
+<h3>Health note (optional)</h3><div class='card' style='margin-top:0'><p class='dim sm' style='margin:0 0 12px'>Only add this if you want a future flatmate to know about a serious illness or condition. You can skip it. It is never used for matching, scores or filters.</p><label style='display:flex;gap:12px;align-items:flex-start;font-size:14px;margin:0'><input type='checkbox' id='hon' ${E.health.on?'checked':''} style='width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--lamp)'><span>I choose to share a health note. I understand it is sensitive information.</span></label><div id='hbox' style='display:${E.health.on?'block':'none'}'><p class='dim sm' style='margin:14px 0 6px'>Pick any that apply (optional):</p><div class='row'>${HT.map(t=>`<button class='chip' data-ht='${t}' aria-pressed='${E.health.tags.includes(t)}'>${t}</button>`).join('')}</div><label class='f'>In your own words <span class='v' id='hc'>${E.health.note.length} / 300</span><textarea data-hn maxlength='300' placeholder='For example: what flatmates should know, or any help you may need.'>${esc(E.health.note)}</textarea></label><label class='f'>Who can see this<select data-hv>${Object.keys(HV).map(k=>`<option value='${k}' ${E.health.vis===k?'selected':''}>${HV[k]}</option>`).join('')}</select></label><p class='dim sm'>You can change this or remove it anytime. Don’t include your medical records or ID numbers.</p><button class='btn gh sm2' data-hdel='1'>Remove health note</button></div></div>
+<div class='bar'><div><button class='btn gh' data-a='cancel'>Cancel</button><button class='btn gh' data-a='prev'>Preview</button><button class='btn' data-a='save'>Save</button></div></div>`;
+ const pf=$('#pf');if(pf)pf.onchange=addPhoto}
+function addPhoto(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);E.photos.push(c.toDataURL('image/jpeg',.7));edit()};im.onerror=()=>toast('That file isn’t an image we can read.');im.src=r.result};r.readAsDataURL(f)}
+let PV='card',PS=null;
+function preview(p,m){PS=p;PV=m||PV;const ar=p.locs[0]||p.city||'',g=`style='color:var(--match);border-color:var(--match)'`,miss=done(p).filter(x=>!x[1]).map(x=>x[0]);
+ const dc=`<div class='pc'><div class='pph'>${p.photos[0]?`<img src='${p.photos[0]}' alt='Your first photo'>`:`<span class='ini' aria-hidden='true'>${esc((p.name||'?')[0])}</span>`}<div class='rgs'><svg viewBox='0 0 64 40' width='56' aria-hidden='true'><defs><clipPath id='pcl'><circle cx='24' cy='20' r='16'/></clipPath></defs><circle cx='24' cy='20' r='16' fill='none' stroke='#9A9183' stroke-width='2'/><circle cx='40' cy='20' r='16' fill='none' stroke='#7FD6A8' stroke-width='2'/><circle cx='40' cy='20' r='16' fill='#FFB547' opacity='.5' clip-path='url(#pcl)'/></svg><b class='num' style='color:var(--lamp);font-size:20px'>82</b></div></div><div style='padding:14px'><b style='font:700 20px var(--f-head)'>${esc(p.name)||'Your name'}, ${p.age||'?'}</b><div class='dim sm'>${esc(p.occ)||'Your occupation'} · ${ar}${p.city?', '+p.city:''}</div><div class='row' style='margin-top:10px'><span class='tag' ${g}>${p.ls.work}</span><span class='tag' ${g}>${p.ls.food} kitchen</span><span class='tag' ${g}>Sleeps ${fmt(p.ls.sb)}</span></div><p style='margin:10px 0 0;color:var(--friction);font-size:14px'>Example friction line. It shows where your habits differ from the viewer’s.</p><p class='dim sm' style='margin:8px 0 0'>Score shown is an example. Switch to “Full profile” to see the rest.</p></div></div>`;
+ const fp=`<div class='pc'>${p.photos.length?`<div class='photos' style='padding:8px'>${p.photos.map((x,i)=>`<div class='ph'><img src='${x}' alt='Photo ${i+1}'></div>`).join('')}</div>`:`<div class='pph' style='height:160px'><span class='ini' style='font-size:70px' aria-hidden='true'>${esc((p.name||'?')[0])}</span></div>`}<div style='padding:14px'><b style='font:700 22px var(--f-head)'>${esc(p.name)||'Your name'}, ${p.age||'?'}</b><div class='dim sm'>${esc(p.occ)||'Your occupation'} · ${ar}${p.city?', '+p.city:''}</div>${p.bio.trim()?`<p style='margin:10px 0 0'>${esc(p.bio)}</p>`:''}${p.about.trim()?`<h3>About me</h3><p style='margin:0;white-space:pre-wrap'>${esc(p.about)}</p>`:''}<div class='row' style='margin-top:12px'><span class='tag'>${p.who}</span><span class='tag num'>${inr(p.b[0])} – ${inr(p.b[1])}</span>${p.move?`<span class='tag'>Move-in ${new Date(p.move).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span>`:''}<span class='tag'>${p.lease} month lease</span>${p.langs.map(l=>`<span class='tag'>${l}</span>`).join('')}</div><h3>Lifestyle</h3><div class='row'><span class='tag'>Sleep ${fmt(p.ls.sb)}–${fmt(p.ls.sw)}</span><span class='tag'>${CLEAN[p.ls.clean-1]}</span>${Object.keys(OPT).map(k=>`<span class='tag'>${p.ls[k]}</span>`).join('')}</div>${p.health.on&&p.health.vis!=='me'?`<h3>Health note</h3>${p.health.vis==='all'?`<div class='row'>${p.health.tags.map(t=>`<span class='tag'>${esc(t)}</span>`).join('')}</div>${p.health.note.trim()?`<p style='margin:8px 0 0;white-space:pre-wrap'>${esc(p.health.note)}</p>`:''}`:`<p class='dim sm' style='margin:0'>Shared only after you’ve matched and chatted.</p>`}`:''}<h3>Verification</h3><span class='tag' style='color:var(--verified)'>Phone verified</span></div></div>`;
+ $('#sb').innerHTML=`<div class='row' style='justify-content:space-between'><h2>How others see you</h2><button class='btn gh sm2' data-a='pclose'>Close</button></div><div class='row' style='margin:10px 0' role='group' aria-label='Preview type'><button class='chip' data-pv='card' aria-pressed='${PV==='card'}'>Discover card</button><button class='chip' data-pv='full' aria-pressed='${PV==='full'}'>Full profile</button></div>${PV==='card'?dc:fp}${miss.length?`<p class='dim sm'>Others will notice what’s missing: ${miss.join(', ')}.</p>`:''}<p class='dim sm'>Your phone number is never shown to other people.</p>`;
+ $('#sheet').style.display='flex';const c=$('#sb .btn');if(c)c.focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.a==='prev'){preview(E||P,'card')}
+ else if(d.a==='pclose'){$('#sheet').style.display='none'}
+ else if(d.pv){preview(PS,d.pv)}
+ else if(d.a==='edit'){E=JSON.parse(JSON.stringify(P));edit()}
+ else if(d.a==='cancel'){view()}
+ else if(d.a==='save'){if(!E.name.trim()||E.age<18||E.age>60)return toast('Add your name and an age from 18 to 60.');if(E.b[0]>E.b[1])return toast('Minimum budget is above the maximum.');P=E;view();window.scrollTo(0,0);toast('Profile saved.')}
+ else if(d.ht){const t=d.ht;E.health.tags=E.health.tags.includes(t)?E.health.tags.filter(x=>x!==t):[...E.health.tags,t];b.setAttribute('aria-pressed',E.health.tags.includes(t))}
+ else if(d.hdel!==undefined){E.health={on:false,tags:[],note:'',vis:'match'};edit()}
+ else if(d.pr){const a=$('#ab'),add=(a.value&&!a.value.endsWith('\n')?'\n\n':'')+d.pr+' ';a.value=(a.value+add).slice(0,500);E.about=a.value;$('#ac').textContent=a.value.length+' / 500';a.focus()}
+ else if(d.rm){E.photos.splice(+d.rm,1);edit()}
+ else if(d.loc){const l=d.loc;E.locs=E.locs.includes(l)?E.locs.filter(x=>x!==l):[...E.locs,l];b.setAttribute('aria-pressed',E.locs.includes(l))}
+ else if(d.lg){const l=d.lg;E.langs=E.langs.includes(l)?E.langs.filter(x=>x!==l):[...E.langs,l];b.setAttribute('aria-pressed',E.langs.includes(l))}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!E)return;
+ if(d.f){E[d.f]=d.f==='age'?+t.value:t.value;if(d.f==='bio')$('#bc').textContent=t.value.length+' / 150';if(d.f==='about')$('#ac').textContent=t.value.length+' / 500';if(d.f==='city'||d.f==='gender'){if(d.f==='city'){E.locs=[];edit()}}}
+ else if(t.id==='hon'){E.health.on=t.checked;$('#hbox').style.display=t.checked?'block':'none'}
+ else if(d.hn!==undefined){E.health.note=t.value;$('#hc').textContent=t.value.length+' / 300'}
+ else if(d.hv){E.health.vis=t.value}
+ else if(d.ls){E.ls[d.ls]=['sb','sw','clean'].includes(d.ls)?+t.value:t.value}
+ else if(d.b!==undefined){const i=+d.b;E.b[i]=+t.value;if(E.b[0]>E.b[1]){E.b[1-i]=E.b[i];const o=document.querySelector(`[data-b='${1-i}']`);o.value=E.b[1-i]}$('#bv').textContent=inr(E.b[0])+' – '+inr(E.b[1])}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').style.display='none'});
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').style.display='none'};
+view();
+</script>
+</body>
+</html>

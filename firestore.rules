@@ -1,0 +1,257 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validPublicProfile(uid, data) {
+      return data.keys().hasOnly([
+          "id", "uid", "isRealUser", "name", "age", "g", "city", "locs", "job",
+          "b", "sb", "sw", "work", "clean", "smk", "drk", "pet", "gst", "noi",
+          "food", "exp", "db", "wo", "bio", "photo", "hidden", "updatedAt"
+        ]) &&
+        data.uid == uid &&
+        data.id == "user-" + uid &&
+        data.isRealUser == true &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
+        data.age is number && data.age >= 18 && data.age <= 100 &&
+        data.city is string && data.city.size() > 0 && data.city.size() <= 100 &&
+        data.locs is list && data.locs.size() <= 10 &&
+        data.job is string && data.job.size() <= 100 &&
+        data.b is list && data.b.size() == 2 &&
+        data.bio is string && data.bio.size() <= 2000 &&
+        data.photo is string && data.photo.size() <= 700000 &&
+        data.db is list && data.db.size() <= 5 &&
+        data.hidden is bool &&
+        data.updatedAt is int;
+    }
+
+    function validLike(likeId, data) {
+      return data.keys().hasOnly(["fromUid", "toUid", "kind", "ts"]) &&
+        data.keys().hasAll(["fromUid", "toUid", "kind", "ts"]) &&
+        data.fromUid == request.auth.uid &&
+        data.toUid is string && data.toUid != request.auth.uid &&
+        likeId == data.fromUid + "__" + data.toUid &&
+        data.kind in ["like", "pass", "save"] &&
+        data.ts is int;
+    }
+
+    function mutualLikes(uidA, uidB) {
+      let aToB = /databases/$(database)/documents/likes/$(uidA + "__" + uidB);
+      let bToA = /databases/$(database)/documents/likes/$(uidB + "__" + uidA);
+      return exists(aToB) && get(aToB).data.kind == "like" &&
+        exists(bToA) && get(bToA).data.kind == "like";
+    }
+
+    function validParticipants(chatId, data) {
+      return data.participants is list &&
+        data.participants.size() == 2 &&
+        data.participants[0] is string &&
+        data.participants[1] is string &&
+        data.participants[0] < data.participants[1] &&
+        chatId == data.participants[0] + "__" + data.participants[1] &&
+        request.auth.uid in data.participants &&
+        data.participantInfo is map &&
+        data.participantInfo.keys().hasOnly(data.participants) &&
+        data.participantInfo.keys().hasAll(data.participants) &&
+        data.participantInfo[data.participants[0]].name is string &&
+        data.participantInfo[data.participants[0]].age is number &&
+        data.participantInfo[data.participants[0]].city is string &&
+        data.participantInfo[data.participants[0]].loc is string &&
+        data.participantInfo[data.participants[1]].name is string &&
+        data.participantInfo[data.participants[1]].age is number &&
+        data.participantInfo[data.participants[1]].city is string &&
+        data.participantInfo[data.participants[1]].loc is string;
+    }
+
+    function validHouseRules(rules, participants) {
+      return rules is map &&
+        rules.keys().hasOnly(["clean", "guests", "quiet", "bills", "agreedBy", "ag"]) &&
+        rules.keys().hasAll(["clean", "guests", "quiet", "bills", "agreedBy"]) &&
+        rules.clean is string && rules.clean.size() <= 120 &&
+        rules.guests is string && rules.guests.size() <= 120 &&
+        rules.quiet is string && rules.quiet.size() <= 120 &&
+        rules.bills is string && rules.bills.size() <= 120 &&
+        rules.agreedBy is list && rules.agreedBy.size() <= 2 &&
+        rules.agreedBy.hasOnly(participants) &&
+        (!("ag" in rules) || (rules.ag is list && rules.ag.size() == 2));
+    }
+
+    function validHouseRulesUpdate(oldRules, newRules, participants) {
+      let oldAgreed = oldRules.get("agreedBy", []);
+      let newAgreed = newRules.agreedBy;
+      let termsChanged = newRules.diff(oldRules).affectedKeys().hasAny([
+        "clean", "guests", "quiet", "bills"
+      ]);
+      return
+        (termsChanged && newAgreed.size() == 0) ||
+        (!termsChanged && (
+          newAgreed == oldAgreed ||
+          newAgreed.size() == 0 ||
+          (oldAgreed.size() == 0 &&
+            newAgreed.size() == 1 &&
+            newAgreed[0] == request.auth.uid) ||
+          (oldAgreed.size() == 1 &&
+            newAgreed.size() == 2 &&
+            newAgreed.hasAll(oldAgreed) &&
+            newAgreed.hasOnly(participants) &&
+            request.auth.uid in newAgreed &&
+            request.auth.uid != oldAgreed[0])
+        ));
+    }
+
+    function validPhotosUpdate(oldData, newData) {
+      let oldApproved = oldData.get("photosAgreedBy", []);
+      return newData.photosAgreedBy == oldApproved ||
+        (newData.photosAgreedBy.size() == oldApproved.size() + 1 &&
+          newData.photosAgreedBy.hasAll(oldApproved) &&
+          newData.photosAgreedBy.size() <= 2 &&
+          request.auth.uid in newData.photosAgreedBy &&
+          newData.photosAgreedBy.hasOnly(newData.participants));
+    }
+
+    function validStepVoteUpdate(oldData, newData) {
+      let oldVotes = oldData.get("stepVotes", []);
+      return
+        (newData.step == oldData.step &&
+          oldVotes.size() == 0 &&
+          newData.stepVotes.size() == 1 &&
+          newData.stepVotes[0] == request.auth.uid) ||
+        (newData.step == oldData.step + 1 &&
+          oldData.step < 3 &&
+          oldVotes.size() == 1 &&
+          oldVotes[0] != request.auth.uid &&
+          newData.stepVotes.size() == 0);
+    }
+
+    function validChat(chatId, data) {
+      return validParticipants(chatId, data) &&
+        data.keys().hasOnly([
+          "participants", "participantInfo", "score", "step", "stepVotes",
+          "photosAgreedBy", "rules", "lastMessage"
+        ]) &&
+        data.keys().hasAll([
+          "participants", "participantInfo", "score", "step",
+          "photosAgreedBy", "rules", "lastMessage"
+        ]) &&
+        data.score is number && data.score >= 0 && data.score <= 100 &&
+        data.step is int && data.step >= 0 && data.step <= 3 &&
+        data.get("stepVotes", []) is list &&
+        data.get("stepVotes", []).size() <= 1 &&
+        data.get("stepVotes", []).hasOnly(data.participants) &&
+        data.photosAgreedBy is list && data.photosAgreedBy.size() <= 2 &&
+        data.photosAgreedBy.hasOnly(data.participants) &&
+        validHouseRules(data.rules, data.participants) &&
+        data.lastMessage is string && data.lastMessage.size() <= 500;
+    }
+
+    // Private account data is never readable by another account.
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // Only the explicit discover-card projection is public to signed-in users.
+    match /public_profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid) && validPublicProfile(uid, request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // A user may update only their own like directed at another account.
+    match /likes/{likeId} {
+      allow read: if signedIn() && (
+        resource.data.fromUid == request.auth.uid ||
+        resource.data.toUid == request.auth.uid
+      );
+      allow create: if signedIn() && validLike(likeId, request.resource.data);
+      allow update: if signedIn() &&
+        resource.data.fromUid == request.auth.uid &&
+        validLike(likeId, request.resource.data) &&
+        request.resource.data.toUid == resource.data.toUid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["kind", "ts"]);
+      allow delete: if signedIn() && resource.data.fromUid == request.auth.uid;
+    }
+
+    // A deterministic two-person room exists only after a mutual like.
+    match /chats/{chatId} {
+      allow get: if signedIn() && (
+        !exists(/databases/$(database)/documents/chats/$(chatId)) ||
+        request.auth.uid in resource.data.participants
+      );
+      allow list: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create: if signedIn() &&
+        validChat(chatId, request.resource.data) &&
+        mutualLikes(request.resource.data.participants[0], request.resource.data.participants[1]);
+      allow update: if signedIn() &&
+        request.auth.uid in resource.data.participants &&
+        validChat(chatId, request.resource.data) &&
+        request.resource.data.participants == resource.data.participants &&
+        request.resource.data.participantInfo == resource.data.participantInfo &&
+        request.resource.data.score == resource.data.score &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "step", "stepVotes", "photosAgreedBy", "rules", "lastMessage"
+        ]) &&
+        validPhotosUpdate(resource.data, request.resource.data) &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["rules"]) ||
+          validHouseRulesUpdate(
+            resource.data.rules,
+            request.resource.data.rules,
+            resource.data.participants
+          )
+        ) &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["step", "stepVotes"]) ||
+          validStepVoteUpdate(resource.data, request.resource.data)
+        );
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function chatAfterWrite() {
+          return getAfter(/databases/$(database)/documents/chats/$(chatId));
+        }
+
+        allow read: if signedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if signedIn() &&
+          request.auth.uid in chatAfterWrite().data.participants &&
+          request.resource.data.keys().hasOnly(["senderUid", "who", "text", "image", "ts"]) &&
+          request.resource.data.keys().hasAll(["senderUid", "who", "text", "ts"]) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.who in ["me", "sys"] &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() <= 500 &&
+          request.resource.data.ts is int &&
+          (!("image" in request.resource.data) ||
+            (request.resource.data.image is string && request.resource.data.image.size() <= 700000));
+        allow update, delete: if false;
+      }
+    }
+
+    // Room listings are public, but only their owner can change or remove them.
+    match /listings/{listingId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if signedIn() &&
+        resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Stories can only be modified by the account that created them.
+    match /wall_stories/{storyId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.authorUid == request.auth.uid;
+      allow update: if signedIn() &&
+        resource.data.authorUid == request.auth.uid &&
+        request.resource.data.authorUid == resource.data.authorUid;
+      allow delete: if signedIn() && resource.data.authorUid == request.auth.uid;
+    }
+  }
+}

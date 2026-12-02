@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Step 3, Matching Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body)}
+main{max-width:480px;margin:0 auto;padding:20px 16px 80px}
+h1,h2{font-family:var(--f-head);margin:0;letter-spacing:-.4px}h1{font-size:32px;line-height:1.05}h2{font-size:20px}
+.dim{color:var(--text-dim)}.sm{font-size:13px}.num{font-family:var(--f-num)}
+details.panel{border:1px solid var(--line);background:var(--surface);border-radius:4px 20px 4px 20px;padding:12px 16px;margin:16px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+label.f{display:block;margin-top:12px;font-size:13px;color:var(--text-dim)}
+select{width:100%;min-height:48px;margin-top:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 12px;font:400 16px var(--f-body)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--lamp)}
+.v{font-family:var(--f-num);color:var(--lamp);float:right}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 14px var(--f-body);cursor:pointer}
+.chip[aria-checked=true],.chip[aria-pressed=true]{border-color:var(--lamp);background:var(--surface-2);color:var(--lamp)}
+.chip.s{min-height:30px;display:inline-flex;align-items:center;cursor:default;font-size:13px;border-color:var(--match);color:var(--match);padding:0 12px}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.stats{font:13px/1.5 var(--f-num);color:var(--text-dim);margin:12px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px 20px 4px 20px;padding:14px;margin-top:12px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.nm{font:700 18px var(--f-head)}
+.rg{display:flex;align-items:center;gap:6px;flex:none}.score{font-size:22px;color:var(--lamp)}
+.fr{margin:10px 0 0;color:var(--friction);font-size:14px}
+.ok{color:var(--match)}.bad{color:var(--friction)}
+.tabs{display:flex;gap:8px;margin-top:16px}
+.btn{min-height:48px;padding:0 20px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 16px var(--f-body);cursor:pointer}.btn.gh{background:transparent;color:var(--lamp)}
+h3{font:600 12px var(--f-body);color:var(--text-dim);margin:18px 0 6px;text-transform:uppercase;letter-spacing:.08em}
+.dcard{min-height:60vh;background:var(--surface);border:1px solid var(--line);border-radius:4px 28px 4px 28px;overflow:hidden;touch-action:none;cursor:grab;display:flex;flex-direction:column;user-select:none}
+.ph{flex:1;min-height:230px;position:relative;background:radial-gradient(120% 90% at 30% 20%,#4a3419,var(--surface-2) 60%,var(--bg));display:flex;align-items:center;justify-content:center}
+.ini{font:700 120px var(--f-head);color:rgba(255,181,71,.35)}
+.rgs{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:6px;background:rgba(12,11,10,.7);border-radius:12px;padding:4px 10px}
+.dbd{padding:14px}.acts{display:flex;gap:8px;margin-top:12px}.acts .btn{flex:1}
+#sheet{display:none;position:fixed;inset:0;background:rgba(12,11,10,.8);align-items:flex-end;justify-content:center;z-index:9}
+.sp{background:var(--surface);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;border:1px solid var(--line)}
+.mid{display:flex;align-items:center;gap:16px}.mid .big{font-size:44px;color:var(--lamp)}.mid small{font-size:16px;color:var(--text-dim)}
+.br{display:grid;grid-template-columns:96px 1fr 32px;gap:10px;align-items:center;padding:5px 0;font-size:14px}.tr{height:6px;background:var(--surface-2);border-radius:3px}.tr i{display:block;height:100%;border-radius:3px}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--lamp);padding:12px 18px;border-radius:999px;opacity:0;transition:opacity .2s;z-index:10;max-width:90vw;font-size:14px;pointer-events:none;text-align:center}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+#nav button{flex:1;max-width:120px;min-height:56px;background:none;border:0;color:var(--text-dim);font:400 14px var(--f-body)}#nav button[aria-current]{color:var(--lamp);font-weight:600;border-top:2px solid var(--lamp)}#nav button:disabled{opacity:.5}
+.dcard{position:relative;z-index:1;animation:enter .25s ease-out}
+@keyframes enter{from{transform:scale(.94) translateY(12px);opacity:.4}to{transform:none;opacity:1}}
+.dwrap{position:relative}.peek{position:absolute;inset:10px 10px -8px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px 28px 4px 28px;z-index:0}
+.stamp{position:absolute;top:18px;left:18px;z-index:3;font:700 26px var(--f-head);letter-spacing:.06em;border:3px solid currentColor;border-radius:8px;padding:2px 12px;opacity:0;transform:rotate(-8deg);pointer-events:none;background:rgba(12,11,10,.6)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Your matches</h1>
+<p class="dim">People who fit how you live, best first. Green means what you share, coral means what might clash.</p>
+<details class="panel"><summary>Edit my preferences</summary><div id="ctl"></div></details>
+<div class="tabs" role="group" aria-label="Feed mode"><button class="chip" id="m1" aria-pressed="true">Discover</button><button class="chip" id="m2" aria-pressed="false">All matches</button></div>
+
+<div id="deck"></div><div id="out"></div>
+<details class="panel"><summary class="dim">Behind the scenes</summary><p class="stats" id="stats"></p><p class="sm dim">Filtered out (<span id="xn">0</span>):</p><div id="ex" class="sm dim"></div>
+<p class="sm" id="chk"></p>
+<p class="dim sm">Weights: sleep 20, cleanliness 20, smoking/drinking/pets 15, guests/noise 15, budget 15, location 10, other 5. Dealbreakers are hard filters in both directions.</p></details>
+</main><div id="sheet"></div><div id="toast" role="status"></div><nav id="nav" aria-label="Main"><button aria-current="page">Discover</button><button disabled>Listings</button><button disabled>Chats</button><button disabled>Profile</button></nav>
+<script>
+const $=s=>document.querySelector(s);
+const R=[
+["Ananya",26,"F","Bengaluru","Koramangala,HSR Layout","Product designer",12,22,23.5,7.5,"H",4,0,1,"o",1,1,"V","S","smoking",1],
+["Rohan",28,"M","Bengaluru","Indiranagar,Koramangala","Software engineer",15,28,1,9,"W",3,1,1,"h",1,2,"N","S","-",0],
+["Meghana",24,"F","Bengaluru","HSR Layout,Bellandur","Data analyst",10,18,23,6.5,"O",5,0,0,"o",0,0,"V","G","smoking,drinking",1],
+["Karthik",30,"M","Bengaluru","Whitefield,Bellandur","Consultant",14,25,0,8,"H",4,0,2,"o",2,1,"N","S","clean",0],
+["Priya",27,"F","Bengaluru","Koramangala,Indiranagar","UX researcher",13,24,22.5,6,"H",4,0,1,"h",1,1,"E","S","smoking",0],
+["Aditya",23,"M","Bengaluru","JP Nagar,HSR Layout","MBA student",8,15,2,10,"O",2,2,2,"o",2,2,"N","G","-",0],
+["Fatima",29,"F","Bengaluru","Bellandur,HSR Layout","Doctor",12,20,23,5.5,"O",5,0,0,"a",0,0,"N","S","pets,smoking",1],
+["Siddharth",25,"M","Bengaluru","Koramangala,JP Nagar","Startup founder",10,20,3,11,"W",2,1,2,"o",2,2,"N","G","-",0],
+["Neha",25,"F","Pune","Kothrud,Baner","Marketing manager",11,19,23.5,7,"H",4,0,1,"o",1,1,"V","S","smoking",1],
+["Varun",27,"M","Pune","Viman Nagar,Kharadi","Backend developer",13,22,1,9,"W",3,1,2,"o",1,2,"N","S","-",0],
+["Isha",23,"F","Pune","Kothrud,Baner","Architecture student",8,14,0.5,8,"O",3,0,1,"h",1,1,"E","G","smoking,drinking",1],
+["Omkar",29,"M","Pune","Hinjewadi,Baner","QA lead",12,20,23,6.5,"O",4,0,1,"o",0,0,"V","S","drinking",0],
+["Tanvi",26,"F","Pune","Kharadi,Viman Nagar","HR associate",12,21,22.5,6,"H",5,0,0,"a",0,0,"V","S","pets,smoking,drinking",1],
+["Rahul",31,"M","Pune","Hinjewadi,Kharadi","Engineering manager",15,26,0,8,"H",3,2,2,"o",2,2,"N","G","-",0],
+["Sneha",28,"F","Pune","Baner,Kothrud","Content writer",10,17,2,10,"W",2,0,1,"h",1,1,"E","G","-",0],
+["Akash",24,"M","Pune","Hinjewadi,Kothrud","Data scientist",9,16,1.5,9.5,"W",3,1,1,"o",2,1,"N","S","clean",0],
+["Sai",26,"M","Hyderabad","Gachibowli,Madhapur","Cloud engineer",11,19,0,8,"H",3,0,1,"o",1,1,"V","S","smoking",0],
+["Lakshmi",27,"F","Hyderabad","Madhapur,Kondapur","Financial analyst",12,20,23,6.5,"O",5,0,0,"o",0,0,"V","S","smoking,drinking",1],
+["Arjun",29,"M","Hyderabad","Hitech City,Gachibowli","Product manager",14,24,0.5,8.5,"H",4,1,2,"o",2,1,"N","S","-",0],
+["Divya",24,"F","Hyderabad","Kondapur,Gachibowli","Junior developer",9,15,23.5,7,"W",3,0,1,"h",1,1,"E","G","smoking",1],
+["Imran",30,"M","Hyderabad","Jubilee Hills,Madhapur","Photographer",13,23,2,10,"W",2,1,1,"h",2,2,"N","G","-",0],
+["Harsha",25,"M","Hyderabad","Gachibowli,Kondapur","Support engineer",9,16,22.5,6.5,"O",4,0,0,"a",0,0,"V","S","pets",0],
+["Pooja",28,"F","Hyderabad","Hitech City,Madhapur","UI developer",12,21,23.5,7.5,"H",4,0,1,"o",1,1,"V","S","smoking",1],
+["Naveen",32,"M","Hyderabad","Madhapur,Jubilee Hills","Sales head",15,27,1,8,"O",3,2,2,"o",2,2,"N","G","-",0],
+["Aarav",27,"M","Delhi NCR","Gurugram Sector 56,Saket","Investment associate",16,28,1,9,"O",4,1,2,"o",1,1,"N","S","-",0],
+["Simran",26,"F","Delhi NCR","Noida Sector 62,Saket","Journalist",11,19,0.5,8.5,"H",3,0,1,"h",1,1,"E","G","smoking",1],
+["Vikram",30,"M","Delhi NCR","Gurugram Sector 56,Noida Sector 62","Management consultant",15,26,0,7.5,"H",4,2,2,"o",2,1,"N","S","clean",0],
+["Ritika",24,"F","Delhi NCR","Lajpat Nagar,Saket","Law student",8,14,23.5,7,"O",4,0,0,"a",0,0,"V","S","pets,smoking",1],
+["Mohit",28,"M","Delhi NCR","Dwarka,Noida Sector 62","Civil engineer",9,16,23,6,"O",3,1,1,"o",1,1,"V","S","-",0],
+["Kavya",25,"F","Delhi NCR","Gurugram Sector 56,Saket","Brand strategist",13,22,23.5,7.5,"H",4,0,1,"o",1,1,"V","S","smoking",1],
+["Harpreet",29,"M","Delhi NCR","Lajpat Nagar,Dwarka","Chartered accountant",10,18,1,9,"W",3,0,2,"o",2,2,"N","G","-",0],
+["Deepak",33,"M","Delhi NCR","Noida Sector 62,Gurugram Sector 56","Sales manager",12,20,0,8,"O",2,2,2,"h",2,2,"N","G","-",0],
+["Rhea",26,"NB","Mumbai","Andheri West,Bandra","Film editor",16,28,2,10,"W",3,1,1,"h",1,1,"E","G","-",0],
+["Zubin",28,"M","Mumbai","Powai,Andheri West","Banker",18,30,0,8,"O",4,0,2,"o",2,1,"N","S","smoking",0],
+["Kunal",24,"M","Mumbai","Thane,Powai","Analyst",10,17,23.5,7,"O",3,0,1,"o",1,1,"V","S","-",0],
+["Aishwarya",27,"F","Mumbai","Powai,Thane","Pharma researcher",14,22,23,6.5,"O",5,0,0,"o",0,0,"V","S","smoking,drinking",1],
+["Dev",31,"M","Mumbai","Bandra,Andheri West","Creative director",20,34,3,11,"H",2,2,2,"h",2,2,"N","G","-",0],
+["Shreya",25,"F","Mumbai","Navi Mumbai Vashi,Thane","Teacher",9,15,22.5,6,"O",5,0,0,"a",0,0,"V","S","pets,smoking",1],
+["Nikhil",29,"M","Mumbai","Powai,Navi Mumbai Vashi","Software engineer",13,21,0.5,8.5,"H",3,1,1,"o",1,1,"E","S","-",0],
+["Mansi",23,"F","Mumbai","Andheri West,Thane","Fashion intern",10,16,1,9,"W",3,0,1,"h",1,2,"V","G","-",0],
+["Ayesha",25,"F","Lucknow","Gomti Nagar,Aliganj","Content marketer",7,13,23.5,7,"H",4,0,0,"o",1,1,"V","S","smoking",1],
+["Shivam",27,"M","Lucknow","Gomti Nagar,Indira Nagar","Software engineer",8,15,0,8.5,"W",3,0,1,"o",1,1,"V","S","-",0],
+["Anushka",24,"F","Lucknow","Hazratganj,Gomti Nagar","Civil services aspirant",6,11,22.5,5.5,"W",5,0,0,"a",0,0,"V","S","pets,smoking,drinking",1],
+["Aman",29,"M","Lucknow","Aliganj,Alambagh","Bank officer",7,12,23,6.5,"O",3,0,1,"o",1,1,"N","S","-",0],
+["Prerna",26,"F","Lucknow","Indira Nagar,Gomti Nagar","Lecturer",7,12,23,6,"O",4,0,0,"h",0,0,"V","S","smoking",1],
+["Faizan",28,"M","Lucknow","Hazratganj,Aliganj","Journalist",8,14,1.5,9.5,"H",2,1,1,"o",2,1,"N","G","-",0],
+["Rishabh",23,"M","Lucknow","Gomti Nagar,Alambagh","MBA student",5,10,2,9,"O",2,2,2,"o",2,2,"N","G","-",0],
+["Ishita",30,"F","Lucknow","Gomti Nagar,Hazratganj","Doctor",9,16,23,6,"O",5,0,1,"o",1,0,"E","S","smoking",0]];
+const SEED=R.map(r=>({name:r[0],age:r[1],g:r[2],city:r[3],locs:r[4].split(","),job:r[5],b:[r[6]*1e3,r[7]*1e3],sb:r[8],sw:r[9],work:r[10],clean:r[11],smk:r[12],drk:r[13],pet:r[14],gst:r[15],noi:r[16],food:r[17],exp:r[18],db:r[19]==="-"?[]:r[19].split(","),wo:!!r[20]}));
+const LOC={"Bengaluru":["Koramangala","HSR Layout","Indiranagar","Whitefield","Bellandur","JP Nagar"],"Pune":["Kothrud","Viman Nagar","Baner","Hinjewadi","Kharadi"],"Hyderabad":["Gachibowli","Madhapur","Kondapur","Hitech City","Jubilee Hills"],"Delhi NCR":["Gurugram Sector 56","Noida Sector 62","Saket","Dwarka","Lajpat Nagar"],"Mumbai":["Andheri West","Powai","Bandra","Thane","Navi Mumbai Vashi"],"Lucknow":["Gomti Nagar","Hazratganj","Aliganj","Indira Nagar","Alambagh"]};
+const fmt=h=>String(Math.floor(h)).padStart(2,"0")+":"+(h%1?"30":"00");
+const L={smk:["Never","Outside only","Yes"],drk:["Never","Socially","Often"],gst:["Rarely","Sometimes","Open door"],noi:["Library","Normal","Loud"],pet:{h:"has a pet",o:"okay with pets",a:"allergic"},food:{V:"veg",N:"non-veg",E:"eggetarian"},work:{W:"WFH",O:"office",H:"hybrid"},exp:{S:"split everything",G:"separate groceries"}};
+const asleep=(t,b,w)=>b<=w?t>=b&&t<w:(t>=b||t<w),dur=(b,w)=>((w-b+24)%24)||24;
+const ord=(k,mx)=>(m,o)=>1-Math.abs(m[k]-o[k])/mx;
+const PS={hh:1,ho:1,ah:0,oo:1,ao:.7,aa:1},FS={VV:1,NN:1,EE:1,EV:.7,EN:.8,NV:.35},same=k=>(m,o)=>m[k]===o[k]?1:.4;
+const key=(a,b)=>[a,b].sort().join("");
+const D=[
+{k:"sleep",w:20,s:(m,o)=>{let n=0;for(let i=0;i<96;i++){const t=i/4;if(asleep(t,m.sb,m.sw)&&asleep(t,o.sb,o.sw))n++}return Math.min(1,n/4/Math.max(dur(m.sb,m.sw),dur(o.sb,o.sw)))},sh:(m,o)=>`Similar sleep: bed ${fmt(m.sb)} and ${fmt(o.sb)}`,fr:(m,o)=>`You sleep at ${fmt(m.sb)}, they sleep at ${fmt(o.sb)}`},
+{k:"clean",w:20,s:ord("clean",4),sh:(m,o)=>`Similar tidiness (${m.clean}/5, ${o.clean}/5)`,fr:(m,o)=>`Tidiness gap: you’re ${m.clean}/5, they’re ${o.clean}/5`},
+{k:"smk",w:5,s:ord("smk",2),sh:(m,o)=>`Smoking: ${L.smk[o.smk].toLowerCase()} for both`,fr:(m,o)=>`Smoking: you say ${L.smk[m.smk].toLowerCase()}, they say ${L.smk[o.smk].toLowerCase()}`},
+{k:"drk",w:5,s:ord("drk",2),sh:(m,o)=>`Drinking: ${L.drk[o.drk].toLowerCase()} for both`,fr:(m,o)=>`Drinking: you say ${L.drk[m.drk].toLowerCase()}, they say ${L.drk[o.drk].toLowerCase()}`},
+{k:"pet",w:5,s:(m,o)=>PS[key(m.pet,o.pet)],sh:(m,o)=>`Pets: no clash (${L.pet[m.pet]} / ${L.pet[o.pet]})`,fr:(m,o)=>`Pets: you’re ${L.pet[m.pet]}, they’re ${L.pet[o.pet]}`},
+{k:"gst",w:7.5,s:ord("gst",2),sh:(m,o)=>`Guests: ${L.gst[o.gst].toLowerCase()} for both`,fr:(m,o)=>`Guests: you say ${L.gst[m.gst].toLowerCase()}, they say ${L.gst[o.gst].toLowerCase()}`},
+{k:"noi",w:7.5,s:ord("noi",2),sh:(m,o)=>`Noise: ${L.noi[o.noi].toLowerCase()} for both`,fr:(m,o)=>`Noise: you’re ${L.noi[m.noi].toLowerCase()}, they’re ${L.noi[o.noi].toLowerCase()}`},
+{k:"bud",w:15,s:(m,o)=>{const ov=Math.min(m.b[1],o.b[1])-Math.max(m.b[0],o.b[0]),w=Math.min(m.b[1]-m.b[0],o.b[1]-o.b[0])||1;return ov<=0?0:Math.min(1,ov/w)},sh:(m,o)=>`Budgets overlap (₹${o.b[0]/1e3}k–${o.b[1]/1e3}k)`,fr:(m,o)=>`Budgets barely meet: ₹${m.b[0]/1e3}k–${m.b[1]/1e3}k vs ₹${o.b[0]/1e3}k–${o.b[1]/1e3}k`},
+{k:"loc",w:10,s:(m,o)=>m.city!==o.city?(m.city==="Any city"?.3:0):m.locs.some(l=>o.locs.includes(l))?1:.45,sh:(m,o)=>`Same area: ${o.locs.find(l=>m.locs.includes(l))||o.city}`,fr:(m,o)=>m.city!==o.city?`Different city: ${o.city}`:`Different areas: they want ${o.locs[0]}`},
+{k:"food",w:2,s:(m,o)=>FS[key(m.food,o.food)],sh:(m,o)=>`Food: ${L.food[m.food]} and ${L.food[o.food]} kitchens mix fine`,fr:(m,o)=>`Kitchen clash: you’re ${L.food[m.food]}, they’re ${L.food[o.food]}`},
+{k:"work",w:2,s:(m,o)=>m.work===o.work?1:m.work==="H"||o.work==="H"?.75:.5,sh:(m,o)=>`Work style fits (${L.work[m.work]} / ${L.work[o.work]})`,fr:(m,o)=>`Work: you’re ${L.work[m.work]}, they’re ${L.work[o.work]}`},
+{k:"exp",w:1,s:same("exp"),sh:(m,o)=>`Money: both ${L.exp[o.exp]}`,fr:(m,o)=>`Money: you prefer ${L.exp[m.exp]}, they prefer ${L.exp[o.exp]}`}];
+const DBL={smoking:"Smokes",drinking:"Drinks often",pets:"Has pets",food:"Non-veg cooking",guests:"Hosts parties",noise:"Loud at night",clean:"Messy kitchen",sleep:"Night owl",work:"Loud calls at home",expense:"Shared-everything only"};
+const hit=(k,o)=>({smoking:o.smk>0,drinking:o.drk===2,pets:o.pet==="h",food:o.food==="N",guests:o.gst===2,noise:o.noi===2,clean:o.clean<=2,sleep:o.sb>=1&&o.sb<=5,work:o.work==="W",expense:o.exp==="S"})[k];
+const me={city:"Bengaluru",locs:["Koramangala"],g:"F",wo:false,b:[12000,22000],sb:23,sw:7,work:"H",clean:4,smk:0,drk:1,pet:"o",gst:1,noi:1,food:"V",exp:"S",db:["smoking"]};
+let mode=1;
+function evaluate(){
+ const shown=[],out=[];let inCity=0;
+ for(const o of SEED){
+  if(me.city!=="Any city"&&o.city!==me.city)continue;inCity++;
+  let why=null;
+  if(me.wo&&o.g!=="F")why="Women-only mode (yours)";
+  else if(o.wo&&me.g!=="F")why="They want women-only";
+  else{const a=me.db.find(k=>hit(k,o));if(a)why=`Your dealbreaker: ${DBL[a]}`;else{const b=o.db.find(k=>hit(k,me));if(b)why=`Their dealbreaker: ${DBL[b]}`}}
+  if(why){out.push([o,why]);continue}
+  const it=D.map(d=>({d,sim:d.s(me,o)})),score=Math.round(it.reduce((a,x)=>a+x.d.w*x.sim,0));
+  const loss=[...it].sort((a,b)=>b.d.w*(1-b.sim)-a.d.w*(1-a.sim)),f=loss[0];
+  const fric=f.sim<1?f.d.fr(me,o):"No real friction on paper. Still, meet before you sign.";
+  let sh=it.filter(x=>x.sim>=.8&&x!==f).sort((a,b)=>b.d.w*b.sim-a.d.w*a.sim).slice(0,3);
+  if(!sh.length)sh=[...it].filter(x=>x!==f).sort((a,b)=>b.sim-a.sim).slice(0,1);
+  shown.push({o,score,fric,it,shared:sh.map(x=>x.d.sh(me,o))});
+ }
+ shown.sort((a,b)=>b.score-a.score);return{shown,out,inCity};
+}
+function run(){
+ const{shown,out,inCity}=evaluate(),list=mode?shown.slice(0,10):shown;
+ $("#stats").innerHTML=`${SEED.length} profiles → ${inCity} in ${me.city} → ${out.length} filtered out → ${shown.length} eligible → showing ${list.length}`;
+ $("#out").innerHTML=list.length?list.map((r,i)=>{const c=r.score>=70?"#7FD6A8":"#FF6B4A";return`<article class="card" data-i="${i}" tabindex="0" style="cursor:pointer"><div class="top"><div><div class="nm">${r.o.name}, ${r.o.age}</div><div class="dim sm">${r.o.job} · ${r.o.locs[0]}, ${r.o.city}</div></div><div class="rg"><svg viewBox="0 0 64 40" width="56" height="35" aria-hidden="true"><defs><clipPath id="c${i}"><circle cx="24" cy="20" r="16"/></clipPath></defs><circle cx="24" cy="20" r="16" fill="none" stroke="#9A9183" stroke-width="2"/><circle cx="40" cy="20" r="16" fill="none" stroke="${c}" stroke-width="2"/><circle cx="40" cy="20" r="16" fill="#FFB547" opacity="${(.2+r.score/130).toFixed(2)}" clip-path="url(#c${i})"/></svg><span class="num score" aria-label="Compatibility ${r.score} out of 100">${r.score}</span></div></div><div class="row">${r.shared.map(s=>`<span class="chip s">${s}</span>`).join("")}</div><p class="fr">${r.fric}</p></article>`}).join(""):`<div class="card"><b>Nobody left.</b><p class="dim" style="margin:6px 0 0">Your dealbreakers are strict (good for you!). Try removing one, or choose “Any city”.</p></div>`;
+ $("#xn").textContent=out.length;$("#ex").innerHTML=out.map(([o,w])=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="color:var(--text)">${o.name}</b> · ${w}</div>`).join("")||"Nobody filtered out.";
+ const c1=shown.every(r=>r.shared.length>=1&&r.fric),c2=shown.every(r=>!me.db.some(k=>hit(k,r.o))&&!r.o.db.some(k=>hit(k,me))),c3=shown.every(r=>r.score>=0&&r.score<=100);
+ $("#chk").innerHTML=`Self-checks: <span class="${c1?"ok":"bad"}">shared habit + friction on every match ${c1?"✓":"✗"}</span> · <span class="${c2?"ok":"bad"}">dealbreakers respected ${c2?"✓":"✗"}</span> · <span class="${c3?"ok":"bad"}">scores in 0–100 ${c3?"✓":"✗"}</span>`;
+ LS=shown;DS=shown.slice(0,10);idx=0;$('#deck').style.display=mode?'block':'none';$('#out').style.display=mode?'none':'block';renderDeck();
+}
+const sel=(k,l,o)=>`<label class="f">${l}<select data-k="${k}">${o.map(x=>{const[v,t]=Array.isArray(x)?x:[x,x];return`<option value="${v}">${t}</option>`}).join("")}</select></label>`;
+const rng=(k,l,a,b,s,i)=>`<label class="f">${l}<span class="v" id="v-${k}"></span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}"></label>`;
+$("#ctl").innerHTML=sel("city","City",[...Object.keys(LOC),"Any city"])+`<label class="f">Preferred area<select id="loc"></select></label>`+sel("g","Gender",[["F","Woman"],["M","Man"],["NB","Non-binary"]])+`<label class="f" id="wl" style="display:none"><input type="checkbox" id="wo" style="width:22px;height:22px;accent-color:var(--lamp);vertical-align:middle"> Women-only matching</label>`
++rng("sb","Bedtime",0,23.5,.5)+rng("sw","Wake up",0,23.5,.5)+rng("clean","Tidiness (5 = spotless)",1,5,1)+rng("b0","Budget min",3000,60000,1000)+rng("b1","Budget max",3000,60000,1000)
++'<details><summary class="dim sm" style="min-height:44px;display:flex;align-items:center;cursor:pointer;margin-top:8px">More options: habits and dealbreakers</summary>'+sel("work","Work",[["W","WFH"],["O","Office"],["H","Hybrid"]])+sel("smk","Smoking",[[0,"Never"],[1,"Outside only"],[2,"Yes"]])+sel("drk","Drinking",[[0,"Never"],[1,"Socially"],[2,"Often"]])+sel("pet","Pets",[["h","Have one"],["o","Okay with pets"],["a","Allergic"]])+sel("gst","Guests",[[0,"Rarely"],[1,"Sometimes"],[2,"Open door"]])+sel("noi","Noise",[[0,"Library mode"],[1,"Normal"],[2,"Loud"]])+sel("food","Food",[["V","Veg"],["N","Non-veg"],["E","Eggetarian"]])+sel("exp","Expenses",[["S","Split everything"],["G","Separate groceries"]])
++`<label class="f">Dealbreakers (max 5) <span class="v" id="dc"></span></label><div class="row" id="dbs">${Object.entries(DBL).map(([k,l])=>`<button class="chip" role="checkbox" data-d="${k}" aria-checked="false">${l}</button>`).join("")}</div></details>`;
+function sync(){
+ document.querySelectorAll("[data-k]").forEach(e=>e.value=String(me[e.dataset.k]));
+ const v={sb:me.sb,sw:me.sw,clean:me.clean,b0:me.b[0],b1:me.b[1]};
+ document.querySelectorAll("[data-r]").forEach(e=>{const k=e.dataset.r;e.value=v[k];$("#v-"+k).textContent=k==="sb"||k==="sw"?fmt(v[k]):k[0]==="b"?"₹"+v[k].toLocaleString("en-IN"):v[k]});
+ const ls=LOC[me.city]||[];$("#loc").innerHTML=ls.length?ls.map(l=>`<option ${me.locs[0]===l?"selected":""}>${l}</option>`).join(""):"<option>Anywhere</option>";
+ $("#wl").style.display=me.g==="F"?"block":"none";$("#wo").checked=me.wo;
+ document.querySelectorAll("[data-d]").forEach(c=>c.setAttribute("aria-checked",me.db.includes(c.dataset.d)));$("#dc").textContent=me.db.length+" / 5";
+}
+document.querySelectorAll("[data-k]").forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;me[k]=v!==""&&!isNaN(v)?+v:v;if(k==="city")me.locs=LOC[v]?[LOC[v][0]]:[];if(k==="g"&&v!=="F")me.wo=false;sync();run()});
+document.querySelectorAll("[data-r]").forEach(e=>e.oninput=()=>{const k=e.dataset.r,v=+e.value;if(k==="b0")me.b[0]=Math.min(v,me.b[1]);else if(k==="b1")me.b[1]=Math.max(v,me.b[0]);else me[k]=v;sync();run()});
+$("#loc").onchange=e=>{me.locs=[e.target.value];run()};$("#wo").onchange=e=>{me.wo=e.target.checked;run()};
+document.querySelectorAll("[data-d]").forEach(c=>c.onclick=()=>{const k=c.dataset.d;if(me.db.includes(k))me.db=me.db.filter(x=>x!==k);else if(me.db.length<5)me.db.push(k);sync();run()});
+$("#m1").onclick=()=>{mode=1;$("#m1").setAttribute("aria-pressed",true);$("#m2").setAttribute("aria-pressed",false);run()};
+$("#m2").onclick=()=>{mode=0;$("#m2").setAttribute("aria-pressed",true);$("#m1").setAttribute("aria-pressed",false);run()};
+let DS=[],LS=[],idx=0,saved=0,liked=0,busy=false,tapT=0;
+const LB={sleep:'Sleep',clean:'Cleanliness',smk:'Smoking',drk:'Drinking',pet:'Pets',gst:'Guests',noi:'Noise',bud:'Budget',loc:'Location',food:'Food',work:'Work style',exp:'Money'};
+const ringSvg=(r,w,id)=>{const c=r.score>=70?'#7FD6A8':'#FF6B4A';return`<svg viewBox='0 0 64 40' width='${w}' aria-hidden='true'><defs><clipPath id='${id}'><circle cx='24' cy='20' r='16'/></clipPath></defs><circle cx='24' cy='20' r='16' fill='none' stroke='#9A9183' stroke-width='2'/><circle cx='40' cy='20' r='16' fill='none' stroke='${c}' stroke-width='2'/><circle cx='40' cy='20' r='16' fill='#FFB547' opacity='${(.2+r.score/130).toFixed(2)}' clip-path='url(#${id})'/></svg>`};
+const chipsOf=r=>r.shared.map(s=>`<span class='chip s'>${s}</span>`).join('');
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2400)}
+function renderDeck(){
+ const d=$('#deck');busy=false;clearTimeout(tapT);tapT=0;
+ if(idx>=DS.length){d.innerHTML=DS.length?`<div class='card' style='text-align:center;padding:32px 16px'><div class='nm'>That’s today’s picks</div><p class='dim'>You liked ${liked} and saved ${saved}. Come back tomorrow for 10 new people.</p><button class='btn' id='all'>See all matches</button></div>`:`<div class='card'><b>Nobody matches yet.</b><p class='dim' style='margin:6px 0 0'>Try removing a dealbreaker in “Edit my preferences”.</p></div>`;const a=$('#all');if(a)a.onclick=()=>$('#m2').click();return}
+ const r=DS[idx];
+ d.innerHTML=`<p class='stats'>${idx+1} of ${DS.length}</p><div class='dwrap'>${idx<DS.length-1?`<div class='peek'></div>`:''}<article class='dcard' id='dc' tabindex='0' aria-label='${r.o.name}, ${r.score} percent match. Press Enter for breakdown, arrow keys to pass, like or save.'><div class='stamp' id='stp'></div><div class='ph'><span class='ini' aria-hidden='true'>${r.o.name[0]}</span><div class='rgs'>${ringSvg(r,64,'dk')}<b class='num score'>${r.score}</b></div></div><div class='dbd'><div class='nm'>${r.o.name}, ${r.o.age}</div><div class='dim sm'>${r.o.job} · ${r.o.locs[0]}, ${r.o.city}</div><div class='row'>${chipsOf(r)}</div><p class='fr'>${r.fric}</p><p class='dim sm' style='margin:6px 0 0'>Swipe right to like, left to pass. Double-tap to save. Tap once for the breakdown.</p></div></article></div><div class='acts'><button class='btn gh' data-a='pass'>Pass</button><button class='btn gh' data-a='save'>Save</button><button class='btn' data-a='like'>Like</button></div>`;
+ const c=$('#dc');let x0=0,y0=0,dx=0,dy=0,dr=false,mv=false;
+ c.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;dr=true;mv=false;c.setPointerCapture(e.pointerId);c.style.transition='none'};
+ c.onpointermove=e=>{if(!dr)return;dx=e.clientX-x0;dy=e.clientY-y0;if(Math.abs(dx)+Math.abs(dy)>8)mv=true;c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/20}deg)`;c.style.borderColor=dx>40?'#7FD6A8':dx<-40?'#FF6B4A':dy<-40?'#6CC4FF':'';const s=$('#stp');if(s){const k=dx>40?['LIKE','#7FD6A8']:dx<-40?['PASS','#FF6B4A']:dy<-40?['SAVED','#6CC4FF']:null;s.style.opacity=k?Math.min(1,Math.max(Math.abs(dx),Math.abs(dy))/100):0;if(k){s.textContent=k[0];s.style.color=k[1]}}};
+ c.onpointerup=()=>{if(!dr)return;dr=false;c.style.transition='transform .2s';if(dx>100)act('like');else if(dx<-100)act('pass');else if(dy<-100)act('save');else{c.style.transform='';c.style.borderColor='';if(!mv){if(tapT){clearTimeout(tapT);tapT=0;act('save')}else{tapT=setTimeout(()=>{tapT=0;openSheet(DS[idx])},280)}}}dx=dy=0};
+ c.onkeydown=e=>{if(e.key==='Enter')openSheet(DS[idx]);else if(e.key==='ArrowRight')act('like');else if(e.key==='ArrowLeft')act('pass');else if(e.key==='ArrowUp')act('save')};
+}
+function act(a){if(busy)return;busy=true;const c=$('#dc'),r=DS[idx];
+ const s=$('#stp');if(s){s.textContent=a==='like'?'LIKE':a==='pass'?'PASS':'SAVED';s.style.color=a==='like'?'#7FD6A8':a==='pass'?'#FF6B4A':'#6CC4FF';s.style.opacity=1}
+ if(c){c.style.transition='transform .2s,opacity .2s';c.style.transform=a==='like'?'translate(120%,0) rotate(15deg)':a==='pass'?'translate(-120%,0) rotate(-15deg)':'translate(0,-120%)';c.style.opacity=0}
+ if(a==='like'){liked++;toast((r.o.name.length+r.o.age)%3===0?`It’s a match with ${r.o.name}! Chat unlocks in the next step.`:`You liked ${r.o.name}. We’ll tell you if it’s mutual.`)}else if(a==='save'){saved++;toast(`Saved ${r.o.name} for later`)}
+ setTimeout(()=>{idx++;renderDeck()},210)}
+$('#deck').onclick=e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)};
+$('#out').onclick=e=>{const a=e.target.closest('[data-i]');if(a)openSheet(LS[+a.dataset.i])};
+function closeSheet(){$('#sheet').style.display='none'}
+function openSheet(r){
+ const o=r.o,pt=(h,k)=>{const a=h/24*2*Math.PI-Math.PI/2;return[100+k*Math.cos(a),100+k*Math.sin(a)]},arc=(b,w,k)=>{const[a,bb]=pt(b,k),[c,d]=pt(w,k);return`M${a} ${bb}A${k} ${k} 0 ${(w-b+24)%24>12?1:0} 1 ${c} ${d}`};
+ const rows=r.it.map(x=>{const p=Math.round(x.sim*100),c=x.sim>=.8?'var(--match)':x.sim<.5?'var(--friction)':'var(--lamp)';return`<div class='br'><span>${LB[x.d.k]}</span><div class='tr'><i style='width:${p}%;background:${c}'></i></div><b class='num'>${p}</b></div>`}).join('');
+ const dial=`<svg viewBox='0 0 200 200' width='150' aria-hidden='true'><circle cx='100' cy='100' r='80' fill='none' stroke='#211E1A' stroke-width='12'/><circle cx='100' cy='100' r='62' fill='none' stroke='#211E1A' stroke-width='8'/><path d='${arc(me.sb,me.sw,80)}' fill='none' stroke='#FFB547' stroke-width='12' stroke-linecap='round'/><path d='${arc(o.sb,o.sw,62)}' fill='none' stroke='#7FD6A8' stroke-width='8' stroke-linecap='round'/></svg>`;
+ $('#sheet').innerHTML=`<div class='sp' role='dialog' aria-modal='true' aria-label='Match breakdown'><button class='btn gh' id='cl' style='float:right;min-height:40px'>Close</button><div class='nm'>${o.name}, ${o.age}</div><div class='dim sm'>${o.job} · ${o.locs[0]}, ${o.city}</div><div class='mid' style='margin-top:12px'>${ringSvg(r,120,'sk')}<div class='num big'>${r.score}<small>/100</small></div></div><h3>What you share</h3><div class='row'>${chipsOf(r)}</div><h3>Honest friction</h3><p class='fr' style='margin:0'>${r.fric}</p><h3>Sleep overlap</h3><div class='mid'>${dial}<div class='sm dim'>You ${fmt(me.sb)}–${fmt(me.sw)}<br>${o.name} ${fmt(o.sb)}–${fmt(o.sw)}<br><span style='color:var(--lamp)'>Amber</span> is you, <span style='color:var(--match)'>green</span> is them</div></div><h3>Every category</h3>${rows}</div>`;
+ $('#sheet').style.display='flex';$('#cl').onclick=closeSheet;$('#cl').focus();$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+sync();run();
+</script>
+</body>
+</html>

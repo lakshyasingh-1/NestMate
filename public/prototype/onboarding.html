@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Step 2, Auth and Onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body);min-height:100%}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 16px}
+header{display:flex;align-items:center;gap:12px;padding:14px 0}
+header svg{flex:none}
+.bar{flex:1;height:2px;background:var(--line)}
+.bar i{display:block;height:100%;background:var(--lamp);transition:width .25s}
+.timer{font:500 12px var(--f-num);color:var(--text-dim)}
+main{flex:1;padding:16px 0 24px}
+h1,h2{font-family:var(--f-head);margin:0 0 6px;letter-spacing:-.4px}
+h1{font-size:34px;line-height:1.05}h2{font-size:28px;line-height:1.1}
+.dim{color:var(--text-dim)}.num{font-family:var(--f-num)}
+.btn{min-height:48px;padding:0 22px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 16px var(--f-body);cursor:pointer;transition:transform .15s}
+.btn:active{transform:scale(.97)}.btn.ghost{background:transparent;color:var(--lamp)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+footer .btn{flex:1}footer .btn.ghost{flex:0 0 96px}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{min-height:48px;padding:0 16px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 15px var(--f-body);cursor:pointer;transition:border-color .15s,background .15s}
+.chip[aria-checked=true]{border-color:var(--lamp);background:var(--surface-2);color:var(--lamp)}
+.chip.col{display:block;width:100%;text-align:left;border-radius:6px 22px 6px 22px;padding:12px 18px}
+.chip small{display:block;color:var(--text-dim);font-size:13px}
+label.f{display:block;margin-top:18px;font-size:13px;color:var(--text-dim)}
+input[type=text],input[type=tel],input[type=number],select{width:100%;min-height:48px;margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 14px;font:400 16px var(--f-body)}
+.phone{display:flex;gap:8px}.phone span{display:flex;align-items:center;padding:0 14px;margin-top:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;font-family:var(--f-num)}
+.consent{display:flex;gap:12px;align-items:flex-start;margin-top:20px;font-size:14px;color:var(--text-dim)}
+.consent input{width:24px;height:24px;accent-color:var(--lamp);flex:none}
+.err{color:var(--friction);font-size:14px;min-height:20px;margin-top:8px}
+.big{font:500 40px var(--f-num);color:var(--lamp);text-align:center;margin:20px 0 4px}
+input[type=range]{width:100%;accent-color:var(--lamp);min-height:48px}
+.dialwrap{position:relative;max-width:300px;margin:8px auto}
+.dialwrap svg{width:100%;display:block;touch-action:none}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.center b{font:500 22px var(--f-num);color:var(--lamp)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px 22px 4px 22px;padding:16px;margin-top:16px}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}.kv b{font-weight:600;text-align:right}
+pre{white-space:pre-wrap;word-break:break-all;font:12px/1.4 var(--f-num);color:var(--text-dim);margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<svg width="28" height="32" viewBox="0 0 64 72" aria-hidden="true"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFB547" stop-opacity=".9"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient></defs><circle id="glow" cx="32" cy="34" r="30" fill="url(#g)" opacity=".1"/><path id="shade" d="M18 40 L26 14 H38 L46 40 Z" fill="#FFB547" opacity=".2" stroke="#FFB547" stroke-width="3"/><path d="M32 40 V62 M20 64 H44" stroke="#9A9183" stroke-width="4" stroke-linecap="round"/></svg>
+<div class="bar" role="progressbar" aria-label="Onboarding progress" aria-valuemin="0" aria-valuemax="100" id="pb"><i id="fill"></i></div>
+<span class="timer" id="timer">0:00</span>
+</header>
+<p class="dim" id="stepinfo" style="margin:4px 0 0;font-size:13px" aria-live="polite"></p><main id="stage"></main>
+<footer><button class="btn ghost" id="back">Back</button><button class="btn" id="next">Continue</button></footer>
+</div>
+<script>
+const $=s=>document.querySelector(s),S={sleep:{b:23,w:7},budget:[10000,25000],db:[]},t0=Date.now();
+const CH=(id,q,sub,opts)=>({id,q,sub,opts});
+const steps=[
+{id:"phone"},{id:"otp"},
+CH("role","What’s your situation?","So we show you the right people.",[["has_flat","I have a flat, need a flatmate"],["no_flat","I need a flatmate and a flat"],["group","We’re 2 to 3 friends, need one more"]]),
+{id:"basics"},{id:"budget"},{id:"sleep"},
+CH("work","Where does the work happen?","Your flatmate will hear every call.",["WFH","Office","Hybrid"]),
+CH("clean","How clean are you, honestly?","No judgment. Some judgment.",["Dishes wash themselves","Weekly scrub","Tidy, mostly","Sink is a museum","Kitchen is a lab"]),
+CH("cooking","Do you cook?","",["Every day","Sometimes","Maximum Swiggy"]),
+CH("smoking","Smoking?","",["Never","Outside only","Yes"]),
+CH("drinking","Drinking?","",["Never","Socially","Often"]),
+CH("pets","Pets?","",["I have one","Okay with pets","Allergic"]),
+CH("guests","Guests and parties?","",["Rarely","Sometimes","Open-door policy"]),
+CH("noise","Noise tolerance?","",["Library mode","Normal humans","Speaker enthusiast"]),
+CH("food","Food preference?","",["Veg","Non-veg","Eggetarian"]),
+CH("expense","Shared expenses?","",["Split everything","Separate groceries"]),
+{id:"dealbreakers"},{id:"done"}];
+const DB=[["smoking","Smokes"],["drinking","Drinks often"],["pets","Has pets"],["food","Non-veg cooking"],["guests","Hosts parties"],["noise","Loud at night"],["clean","Messy kitchen"],["sleep","Night owl"],["work","Loud calls at home"],["expense","Shared-everything only"]];
+const CITIES=["Bengaluru","Pune","Hyderabad","Delhi NCR","Mumbai","Chennai","Lucknow"];
+const FIELDS=["role","name","age","gender","city","budget","sleep","work","clean","cooking","smoking","drinking","pets","guests","noise","food","expense","db"];
+let i=0;
+const fmt=h=>{h=((h%24)+24)%24;return String(Math.floor(h)).padStart(2,"0")+":"+((h%1)?"30":"00")};
+const inr=n=>"₹"+n.toLocaleString("en-IN");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let ok=()=>true;
+function render(){
+ const st=steps[i],m=$("#stage"),nx=$("#next");nx.textContent="Continue";
+ const pct=Math.round(i/(steps.length-1)*100);
+ $("#fill").style.width=pct+"%";$("#pb").setAttribute("aria-valuenow",pct);
+ $("#glow").style.opacity=.1+pct/110;$("#shade").style.opacity=.2+pct/130;
+ $("#back").style.visibility=i>0&&st.id!=="done"?"visible":"hidden";
+ $("#next").style.display=st.id==="done"?"none":"";
+ {const q=steps.length-3,msg=pct<30?"Warming up":pct<60?"Nice, keep going":pct<90?"Almost there":"Last one";$("#stepinfo").textContent=st.id==="done"?"":i<2?"Takes about 3 minutes":`Question ${i-1} of ${q} · ${msg}`;}
+ const set=()=>{nx.disabled=!ok()};
+ if(st.id==="phone"){
+  m.innerHTML=`<h1>Nest<span style="color:var(--lamp)">Mate</span></h1><p class="dim">Meet your flatmate before you sign the 11-month lease. Start with your number.</p>
+  <label class="f" for="ph">Mobile number</label><div class="phone"><span>+91</span><input id="ph" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98XXXXXXXX" value="${S.phone||""}"></div>
+  <label class="consent"><input type="checkbox" id="cs" ${S.consent?"checked":""}><span>I agree to NestMate processing my data to find matches, as described in the privacy notice (DPDP Act 2023). I can export or delete it anytime.</span></label><p class="err" id="er"></p>`;
+  ok=()=>/^[6-9]\d{9}$/.test($("#ph").value)&&$("#cs").checked;nx.textContent="Send OTP";
+  $("#ph").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"");S.phone=e.target.value;$("#er").textContent=e.target.value.length===10&&!/^[6-9]/.test(e.target.value)?"Indian mobile numbers start with 6, 7, 8 or 9.":"";set()};$("#cs").onchange=e=>{S.consent=e.target.checked;set()};
+ }else if(st.id==="otp"){
+  m.innerHTML=`<h2>Enter the code</h2><p class="dim">We sent 6 digits to <span class="num">+91 ${S.phone}</span>. Demo mode: any 6 digits work.</p>
+  <label class="f" for="ot">One-time code</label><input id="ot" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="num" style="letter-spacing:8px;font-size:22px">`;
+  ok=()=>/^\d{6}$/.test($("#ot").value);nx.textContent="Verify";$("#ot").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"");set();if(ok())setTimeout(()=>$("#next").click(),250)};
+ }else if(st.id==="basics"){
+  m.innerHTML=`<h2>The basics</h2><p class="dim">Just enough for people to say hi.</p>
+  <label class="f" for="nm">First name</label><input id="nm" type="text" maxlength="30" autocomplete="given-name" value="${esc(S.name||"")}">
+  <label class="f" for="ag">Age <span id="ae" style="color:var(--friction)"></span></label><input id="ag" type="number" min="18" max="60" inputmode="numeric" value="${S.age||""}">
+  <label class="f" for="ct">City</label><select id="ct"><option value="">Choose…</option>${CITIES.map(c=>`<option ${S.city===c?"selected":""}>${c}</option>`).join("")}</select>
+  <label class="f" id="gl">Gender</label><div class="row" role="radiogroup" aria-labelledby="gl" style="margin-top:6px">${["Woman","Man","Non-binary"].map(g=>`<button class="chip" role="radio" aria-checked="${S.gender===g}">${g}</button>`).join("")}</div>
+  <label class="consent" id="wo" style="display:${S.gender==="Woman"?"flex":"none"}"><input type="checkbox" id="wc" ${S.womenOnly?"checked":""}><span>Women-only matching: only show me verified women.</span></label>`;
+  ok=()=>$("#nm").value.trim().length>0&&+$("#ag").value>=18&&+$("#ag").value<=60&&$("#ct").value&&S.gender;
+  $("#nm").oninput=e=>{S.name=e.target.value.trim();set()};$("#ag").oninput=e=>{const v=+e.target.value;S.age=v;$("#ae").textContent=v&&(v<18||v>60)?"· must be 18 to 60":"";set()};$("#ct").onchange=e=>{S.city=e.target.value;set()};
+  $("#wc").onchange=e=>S.womenOnly=e.target.checked;
+  m.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{S.gender=c.textContent;if(S.gender!=="Woman")S.womenOnly=false;m.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-checked",x===c));$("#wo").style.display=S.gender==="Woman"?"flex":"none";set()});
+ }else if(st.id==="budget"){
+  m.innerHTML=`<h2>Monthly rent budget</h2><p class="dim">Your share, per month.</p><div class="big" id="bv"></div>
+  <div class="row" id="pre" style="margin-top:8px">${[[3000,10000,"Under ₹10k"],[10000,20000,"₹10k to ₹20k"],[20000,35000,"₹20k to ₹35k"],[35000,60000,"₹35k and up"]].map(p=>`<button class="chip" data-a="${p[0]}" data-b="${p[1]}">${p[2]}</button>`).join("")}</div>
+  <label class="f" for="b0">Minimum</label><input id="b0" type="range" min="3000" max="60000" step="1000" value="${S.budget[0]}">
+  <label class="f" for="b1">Maximum</label><input id="b1" type="range" min="3000" max="60000" step="1000" value="${S.budget[1]}">`;
+  const up=e=>{let a=+$("#b0").value,b=+$("#b1").value;if(a>b){if(e&&e.target.id==="b0")a=b;else b=a;$("#b0").value=a;$("#b1").value=b}S.budget=[a,b];$("#bv").textContent=inr(a)+" – "+inr(b)};
+  $("#b0").oninput=up;$("#b1").oninput=up;up();ok=()=>true;
+  m.querySelectorAll("#pre .chip").forEach(c=>c.onclick=()=>{$("#b0").value=c.dataset.a;$("#b1").value=c.dataset.b;up()});
+ }else if(st.id==="sleep"){
+  m.innerHTML=`<h2>Your sleep schedule</h2><p class="dim">Drag the handles, or use arrow keys. Amber is when you’re asleep.</p>
+  <div class="dialwrap"><svg id="dial" viewBox="0 0 300 300" role="group" aria-label="24-hour sleep dial"><circle cx="150" cy="150" r="120" fill="none" stroke="#2E2A25"/><circle cx="150" cy="150" r="98" fill="none" stroke="#211E1A" stroke-width="18"/><g id="tk"></g><path id="arc" fill="none" stroke="#FFB547" stroke-width="18" stroke-linecap="round"/><circle id="hb" tabindex="0" role="slider" aria-label="Bedtime" r="15" fill="#0C0B0A" stroke="#FFB547" stroke-width="3" style="cursor:grab"/><circle id="hw" tabindex="0" role="slider" aria-label="Wake time" r="15" fill="#FFB547" stroke="#0C0B0A" stroke-width="3" style="cursor:grab"/></svg><div class="center"><b id="sd"></b><span class="dim" style="font-size:12px">hours of sleep</span></div></div>
+  <p class="num" style="text-align:center" id="st"></p>`;
+  const C=150,pt=(h,r)=>{const a=h/24*2*Math.PI-Math.PI/2;return[C+r*Math.cos(a),C+r*Math.sin(a)]};
+  let t="";for(let h=0;h<24;h+=3){const[x,y]=pt(h,132);t+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#9A9183">${h}</text>`}$("#tk").innerHTML=t;
+  const draw=()=>{const A=S.sleep,[a,b]=pt(A.b,98),[c,d]=pt(A.w,98),sp=(A.w-A.b+24)%24;$("#arc").setAttribute("d",`M${a} ${b}A98 98 0 ${sp>12?1:0} 1 ${c} ${d}`);
+   for(const[k,id]of[["b","#hb"],["w","#hw"]]){const[x,y]=pt(A[k],98);$(id).setAttribute("cx",x);$(id).setAttribute("cy",y);$(id).setAttribute("aria-valuetext",fmt(A[k]))}
+   $("#sd").textContent=sp+"h";$("#st").textContent=fmt(A.b)+" → "+fmt(A.w)};
+  const drag=(el,k)=>{const mv=e=>{const r=$("#dial").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*300-C,y=(e.clientY-r.top)/r.height*300-C;S.sleep[k]=Math.round(((Math.atan2(y,x)+Math.PI/2+2*Math.PI)%(2*Math.PI))/(2*Math.PI)*48)/2%24;draw()};
+   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);el.onpointermove=mv};el.onpointerup=()=>el.onpointermove=null;
+   el.onkeydown=e=>{const d=["ArrowRight","ArrowUp"].includes(e.key)?.5:["ArrowLeft","ArrowDown"].includes(e.key)?-.5:0;if(d){e.preventDefault();S.sleep[k]=(S.sleep[k]+d+24)%24;draw()}}};
+  drag($("#hb"),"b");drag($("#hw"),"w");draw();ok=()=>true;
+ }else if(st.id==="dealbreakers"){
+  m.innerHTML=`<h2>Dealbreakers</h2><p class="dim">Pick up to 5. These are hard filters, not preferences: anyone matching them never shows up.</p><p class="num" id="cnt" style="color:var(--lamp)"></p><div class="row" id="dbs">${DB.map(([k,l])=>`<button class="chip" role="checkbox" data-k="${k}" aria-checked="${S.db.includes(k)}">${l}</button>`).join("")}</div>`;
+  const cn=()=>{$("#cnt").textContent=S.db.length+" / 5";nx.textContent=S.db.length?"Continue":"Skip, none for me"};cn();ok=()=>true;
+  m.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{const k=c.dataset.k,on=S.db.includes(k);if(on)S.db=S.db.filter(x=>x!==k);else if(S.db.length<5)S.db.push(k);else return;c.setAttribute("aria-checked",!on);cn()});
+ }else if(st.id==="done"){
+  const done=FIELDS.filter(f=>f==="db"||f==="budget"||f==="sleep"||S[f]).length,pc=Math.round(done/FIELDS.length*100),s=Math.round((Date.now()-t0)/1000);
+  const rows=[["Name",S.name+", "+S.age],["City",S.city+(S.womenOnly?" · women-only":"")],["Budget",inr(S.budget[0])+" – "+inr(S.budget[1])],["Sleep",fmt(S.sleep.b)+" → "+fmt(S.sleep.w)],...["work","clean","cooking","smoking","drinking","pets","guests","noise","food","expense"].map(k=>[k[0].toUpperCase()+k.slice(1),S[k]]),["Dealbreakers",S.db.length?S.db.map(k=>DB.find(d=>d[0]===k)[1]).join(", "):"None"]];
+  m.innerHTML=`<h2>You’re in, ${esc(S.name)}.</h2><p class="dim">Fingerprint saved. Next up: matching and your daily 10.</p>
+  <div class="card"><div class="kv"><span>Profile completion</span><b class="num">${pc}%</b></div><div class="kv"><span>Time taken (goal under 3:00)</span><b class="num" style="color:${s<180?"var(--match)":"var(--friction)"}">${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}</b></div></div>
+  <div class="card">${rows.map(([a,b])=>`<div class="kv"><span class="dim">${a}</span><b>${esc(b)}</b></div>`).join("")}</div>
+  <details class="card"><summary>Profile JSON (in memory only)</summary><pre>${esc(JSON.stringify({...S,phone:"+91"+S.phone.slice(0,2)+"XXXXXX"+S.phone.slice(-2)}))}</pre></details>
+  <p class="dim" style="font-size:13px">Photos and the locality map come in a later step. The phone number is masked here and never shown to other users.</p>
+  <button class="btn ghost" style="width:100%;margin-top:12px" id="rs">Start over</button>`;
+  $("#rs").onclick=()=>location.reload();
+ }else{
+  m.innerHTML=`<h2>${st.q}</h2><p class="dim">${st.sub}</p><div class="row" role="radiogroup" aria-label="${st.q}" style="flex-direction:column">${st.opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<button class="chip col" role="radio" data-v="${esc(v)}" aria-checked="${S[st.id]===v}">${l}</button>`}).join("")}</div>`;
+  ok=()=>!!S[st.id];
+  m.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{S[st.id]=c.dataset.v;clearTimeout(window._t);window._t=setTimeout(()=>{if(steps[i]===st&&ok())$("#next").click()},380);m.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-checked",x===c));set();});
+ }
+ set();window.scrollTo(0,0);const fi=m.querySelector("input[type=tel],input[type=text],input[type=number]");if(fi&&st.id!=="done")fi.focus({preventScroll:true});
+}
+$("#next").onclick=()=>{if(ok()&&i<steps.length-1){i++;render()}};
+$("#back").onclick=()=>{if(i>0){i--;render()}};
+setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(steps[i].id!=="done")$("#timer").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},1000);
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!/BUTTON|SUMMARY|SELECT/.test(document.activeElement.tagName)&&ok()&&i<steps.length-1){e.preventDefault();$("#next").click()}});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Step 6, Trust and Safety</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body)}
+#app{max-width:480px;margin:0 auto;padding:16px 16px 100px}
+h1,h2{font-family:var(--f-head);margin:0;letter-spacing:-.4px}h1{font-size:30px}h2{font-size:22px}
+h3{font:600 12px var(--f-body);color:var(--text-dim);margin:22px 0 8px;text-transform:uppercase;letter-spacing:.08em}
+.dim{color:var(--text-dim)}.sm{font-size:13px}.ok{color:var(--match)}.bad{color:var(--friction)}
+.btn{min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 15px var(--f-body);cursor:pointer}
+.btn.gh{background:transparent;color:var(--lamp)}.btn.dg{border-color:var(--friction);color:var(--friction);background:transparent}.btn:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.tabs{display:flex;gap:8px;margin:14px 0}
+.chip{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 14px var(--f-body);cursor:pointer}.chip[aria-selected=true]{border-color:var(--lamp);color:var(--lamp);background:var(--surface-2)}
+.meter{height:6px;background:var(--line);border-radius:3px;margin-top:16px}.meter i{display:block;height:100%;background:var(--lamp);border-radius:3px;transition:width .25s}
+.stats{font:13px var(--f-num);color:var(--text-dim);margin:8px 0 4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px 20px 4px 20px;padding:14px;margin-top:10px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;color:var(--verified);font-size:13px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;position:relative;cursor:help;background:var(--surface)}
+.badge .tip{position:absolute;bottom:130%;left:0;width:210px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);padding:8px;border-radius:6px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:2}.badge:hover .tip,.badge:focus .tip{opacity:1}
+ul.t{margin:0;padding-left:20px}ul.t li{margin:6px 0}
+input[type=text],input[type=email],select{width:100%;min-height:48px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 12px;font:400 16px var(--f-body);margin-top:4px}
+label.f{display:block;margin-top:12px;font-size:13px;color:var(--text-dim)}
+.sw{width:56px;height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface-2);position:relative;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--text-dim);transition:transform .15s}.sw[aria-checked=true]{background:var(--lamp);border-color:var(--lamp)}.sw[aria-checked=true]::after{transform:translateX(24px);background:var(--bg)}
+pre{white-space:pre-wrap;word-break:break-all;font:12px/1.4 var(--f-num);color:var(--text-dim);margin:10px 0 0}
+#shield{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;min-height:44px;background:var(--bg)}
+#sheet{display:none;position:fixed;inset:0;background:rgba(12,11,10,.82);align-items:flex-end;justify-content:center;z-index:9}
+.sp{background:var(--surface);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;border:1px solid var(--line)}
+.cam{position:relative;width:230px;height:290px;margin:12px auto;border-radius:50%/45%;overflow:hidden;border:3px solid var(--lamp);background:#000}.cam video,.cam img{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.face{width:150px;height:150px;border-radius:50%;border:3px dashed var(--lamp);margin:14px auto;display:flex;align-items:center;justify-content:center;color:var(--lamp);font:700 18px var(--f-head);text-align:center;padding:12px}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+#nav button{flex:1;max-width:120px;min-height:56px;background:none;border:0;color:var(--text-dim);font:400 14px var(--f-body)}#nav button[aria-current]{color:var(--lamp);font-weight:600;border-top:2px solid var(--lamp)}#nav button:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--lamp);padding:12px 18px;border-radius:999px;opacity:0;transition:opacity .2s;z-index:10;max-width:90vw;font-size:14px;pointer-events:none;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<button class="btn gh" id="shield" aria-label="Safety: block, report or hide">Safety</button>
+<div id="app"></div><div id="sheet"><div class="sp" id="sb" role="dialog" aria-modal="true"></div></div><div id="toast" role="status"></div>
+<nav id="nav" aria-label="Main"><button disabled>Discover</button><button disabled>Listings</button><button disabled>Chats</button><button aria-current="page">Profile</button></nav>
+<script>
+const $=s=>document.querySelector(s);
+const V={phone:true,id:false,selfie:false,work:false};
+const BD=[['phone','Phone verified','A one-time code confirmed this number. It is never shown to other people.'],['id','ID verified','Checked through DigiLocker. We keep only a yes/no flag, never your Aadhaar or document.'],['selfie','Selfie verified','A live camera check, not an uploaded picture. No video is stored.'],['work','Work or college verified','Confirmed with an official email address.']];
+const P=['Ayesha','Shivam','Meghana','Neha'],REASONS=['Fake profile','Rude or abusive','Asked for money','Made me uncomfortable','Something else'];
+let tab='ver',hidden=false,BL=['Aditya'],plan={place:'',time:''};
+const shield=on=>`<svg width='16' height='16' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 1l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V3z' fill='none' stroke='currentColor' stroke-width='1.5'/>${on?`<path d='M4.5 7l2 2 3-4' fill='none' stroke='currentColor' stroke-width='1.5'/>`:''}</svg>`;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2800)}
+function openSheet(h){$('#sb').innerHTML=h;$('#sheet').style.display='flex';const f=$('#sb button,#sb input');if(f)f.focus()}
+function closeSheet(){stopCam();$('#sheet').style.display='none'}
+function render(){$('#app').innerHTML=`<h1>Trust and safety</h1><div class='tabs' role='tablist'><button class='chip' role='tab' data-t='ver' aria-selected='${tab==='ver'}'>Verification</button><button class='chip' role='tab' data-t='saf' aria-selected='${tab==='saf'}'>Safety and privacy</button></div>`+(tab==='ver'?ver():saf())}
+function ver(){const n=Object.values(V).filter(Boolean).length;
+ return`<p class='dim'>Badges help people trust you before they meet. We only ever store a yes/no flag, never your documents.</p><div class='meter' role='progressbar' aria-label='Badges earned' aria-valuenow='${n*25}' aria-valuemin='0' aria-valuemax='100'><i style='width:${n*25}%'></i></div><p class='stats'>${n} of 4 badges</p>`+BD.map(([k,l,d])=>`<div class='card'><div class='top'><div><b>${l}</b><div class='dim sm'>${d}</div></div>${V[k]?`<span class='ok sm'>Done</span>`:`<button class='btn' data-v='${k}'>Verify</button>`}</div></div>`).join('')+`<h3>How others see you</h3><div class='row'>${BD.filter(b=>V[b[0]]).map(b=>`<span class='badge' tabindex='0'>${shield(1)}${b[1]}<span class='tip'>${b[2]}</span></span>`).join('')}</div>`}
+function saf(){const pl=`I’m meeting a potential flatmate.\nWhere: ${plan.place||'(add place)'}\nWhen: ${plan.time||'(add time)'}\nI’ll message you after.`;
+ return`<h3>Before your first meetup</h3><div class='card'><ul class='t'><li>Meet in a busy public place, like a café.</li><li>Tell a friend where you’ll be and when.</li><li>Keep your phone number private until you’re comfortable.</li><li>Never send money before seeing the flat.</li><li>Leave whenever you feel uneasy. No explanation needed.</li></ul></div>
+<h3>Share your meetup plan</h3><div class='card'><label class='f' style='margin-top:0'>Place<input type='text' data-p='place' value='${plan.place.replace(/'/g,'’')}' placeholder='Café name, area'></label><label class='f'>Time<input type='text' data-p='time' value='${plan.time.replace(/'/g,'’')}' placeholder='Saturday, 5 PM'></label><a id='wa' class='btn' style='display:inline-flex;align-items:center;text-decoration:none;margin-top:12px' target='_blank' rel='noopener' href='https://wa.me/?text=${encodeURIComponent(pl)}'>Send to a friend on WhatsApp</a></div>
+<h3>Privacy</h3><div class='card'><div class='top'><div><b>Hide my profile</b><div class='dim sm'>You won’t show up in anyone’s feed. Chats continue.</div></div><button class='sw' role='switch' aria-label='Hide my profile' aria-checked='${hidden}' data-sw></button></div></div>
+<h3>Blocked people</h3><div class='card'>${BL.length?BL.map(n=>`<div class='top' style='padding:4px 0'><span>${n}</span><button class='btn gh' style='min-height:40px' data-unb='${n}'>Unblock</button></div>`).join(''):`<span class='dim'>Nobody blocked. Either you’re very lucky or very tolerant.</span>`}</div>
+<h3>Your data (DPDP Act 2023)</h3><div class='card'><p class='dim sm' style='margin:0 0 10px'>You can see everything we hold about you, or delete it all, anytime.</p><div class='row'><button class='btn gh' data-x='export'>Export my data</button><button class='btn dg' data-x='del'>Delete my account</button></div><div id='ex'></div></div>`}
+function safetySheet(){openSheet(`<h2>Safety</h2><p class='dim sm' style='margin:4px 0 0'>These controls are on every screen.</p><label class='f'>About<select id='who'>${P.map(p=>`<option>${p}</option>`).join('')}</select></label><div class='row' style='margin-top:14px'><button class='btn gh' data-x='block'>Block</button><button class='btn gh' data-x='rep'>Report</button><button class='btn gh' data-x='hide'>${hidden?'Unhide my profile':'Hide my profile'}</button></div><div id='rp'></div><button class='btn gh' style='margin-top:18px;width:100%' data-x='close'>Close</button>`)}
+function flow(k){
+ if(k==='id')openSheet(`<h2>Verify with DigiLocker</h2><p class='dim'>Demo flow. You’ll approve a yes/no confirmation that your name matches. NestMate never sees or stores your Aadhaar number or documents.</p><button class='btn' style='width:100%' data-f='idgo'>Continue to DigiLocker</button><button class='btn gh' style='width:100%;margin-top:8px' data-x='close'>Not now</button>`);
+ if(k==='selfie')openSheet(`<h2>Face verification</h2><p class='dim'>Take a live photo of your real face. We don’t accept gallery uploads, filters, masks, or AI-made or edited pictures.</p><ul class='t dim sm'><li>Good light, face the camera</li><li>No sunglasses or mask</li><li>Follow 3 quick random prompts</li></ul><p class='sm dim'>Prototype note: the live camera check and basic quality checks run in your browser. A real launch needs a certified liveness provider and server-side face matching against your ID photo. This demo can’t prove a face is real or detect AI images on its own.</p><button class='btn w' data-f='cam'>Open camera</button><button class='btn gh' style='width:100%;margin-top:8px' data-x='close'>Not now</button>`);
+ if(k==='work')openSheet(`<h2>Work or college email</h2><p class='dim'>We’ll send a link to confirm it. Personal addresses like Gmail don’t count.</p><div id='wb'><label class='f'>Official email<input type='email' id='em' placeholder='you@company.com' autocomplete='email'></label><p class='bad sm' id='we'></p><button class='btn' style='width:100%' data-f='wsend'>Send link</button></div><button class='btn gh' style='width:100%;margin-top:8px' data-x='close'>Not now</button>`)}
+let CAM=null,FACE='';
+function stopCam(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}}
+function camErr(m){stopCam();$('#sb').innerHTML=`<h2>Camera needed</h2><p class='bad'>${m}</p><p class='dim sm'>For safety we only accept a live photo. Gallery uploads aren’t accepted for face verification.</p><button class='btn gh w' data-x='close'>Close</button>`}
+async function startCam(){stopCam();
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return camErr('Camera access isn’t available here. Try opening this page in its own browser tab.');
+ try{CAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:640}},audio:false})}catch(e){return camErr('We couldn’t open the camera. Allow camera access, or open this page in its own browser tab.')}
+ $('#sb').innerHTML=`<h2>Face check</h2><div class='cam'><video id='vd' autoplay playsinline muted></video></div><p id='cm' style='text-align:center;min-height:52px;font-weight:600;margin:0 0 8px'>Centre your face in the oval. Even light, no filter.</p><button class='btn w' id='go' data-f='snap'>Start check</button><button class='btn gh w' style='margin-top:8px' data-x='close'>Cancel</button>`;
+ $('#vd').srcObject=CAM}
+function grab(v){const c=document.createElement('canvas');c.width=320;c.height=Math.round(320*(v.videoHeight/v.videoWidth||1));c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c}
+function stats(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,g=[];let s=0;for(let i=0;i<d.length;i+=4){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];s+=l;g.push(l)}let e=0;for(let i=1;i<g.length;i++)e+=Math.abs(g[i]-g[i-1]);return{b:s/g.length,sharp:e/g.length,g}}
+function diff(a,b){let s=0,n=0;for(let i=0;i<Math.min(a.length,b.length);i+=7){s+=Math.abs(a[i]-b[i]);n++}return s/n}
+async function runCheck(){const v=$('#vd'),cm=$('#cm'),go=$('#go');go.disabled=true;cm.style.color='';
+ const fail=m=>{cm.textContent=m;cm.style.color='var(--friction)';go.disabled=false;go.textContent='Try again'};
+ const pool=['Turn your head slowly to the left','Turn slowly to the right','Look up a little','Blink twice','Smile'].sort(()=>Math.random()-.5).slice(0,2).concat('Look straight at the camera and smile');
+ const fr=[];for(const t of pool){cm.textContent=t;await new Promise(r=>setTimeout(r,2300));fr.push(grab(v))}
+ const st=fr.map(stats),L=st[2];
+ if(L.b<55||L.b>215)return fail('The photo is too '+(L.b<55?'dark':'bright')+'. Find even light and try again.');
+ if(L.sharp<2.5)return fail('The photo is blurry. Hold still and try again.');
+ if(Math.max(diff(st[0].g,st[1].g),diff(st[1].g,st[2].g))<3)return fail('We didn’t see you move. Follow the prompts so we know it’s a live person.');
+ if('FaceDetector' in window){try{const fd=new FaceDetector({fastMode:true,maxDetectedFaces:3}),rs=await Promise.all(fr.map(f=>fd.detect(f)));if(rs.some(r=>r.length!==1))return fail('We need exactly one clear face in every shot. Try again.')}catch(e){}}
+ FACE=fr[2].toDataURL('image/jpeg',.8);stopCam();
+ $('#sb').innerHTML=`<h2>Is this you?</h2><div class='cam'><img src='${FACE}' alt='Your captured face photo'></div><p class='dim sm' style='text-align:center'>A clear, real photo of your face. Retake if it isn’t.</p><button class='btn w' data-f='use'>Yes, use this photo</button><button class='btn gh w' style='margin-top:8px' data-f='again'>Retake</button>`}
+function done(k,msg){V[k]=true;closeSheet();toast(msg);render()}
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+ if(b.id==='shield')return safetySheet();
+ if(d.t){tab=d.t;render()}else if(d.v)flow(d.v)
+ else if(d.f==='idgo'){$('#sb').innerHTML=`<h2>Checking with DigiLocker…</h2><p class='dim'>One moment.</p>`;setTimeout(()=>done('id','ID verified. Only a yes/no flag was saved.'),1600)}
+ else if(d.f==='cam'||d.f==='again')startCam();else if(d.f==='snap')runCheck();else if(d.f==='use')done('selfie','Face check passed (demo). Your live photo stays on this device.')
+ else if(d.f==='wsend'){const v=$('#em').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(v))return $('#we').textContent='Enter a valid email.';if(/@(gmail|yahoo|outlook|hotmail|rediffmail|icloud)\./.test(v))return $('#we').textContent='Please use your work or college email.';$('#wb').innerHTML=`<p class='ok'>Link sent to ${v.replace(/</g,'')}. Demo: enter any 4 digits.</p><label class='f'>Code<input type='text' id='cd' inputmode='numeric' maxlength='4'></label><button class='btn' style='width:100%;margin-top:12px' data-f='wok'>Confirm</button>`}
+ else if(d.f==='wok'){if(/^\d{4}$/.test($('#cd').value))done('work','Work or college email verified.');else toast('Enter 4 digits.')}
+ else if(d.sw!==undefined){hidden=!hidden;toast(hidden?'Profile hidden from feeds.':'Profile visible again.');render()}
+ else if(d.unb){BL=BL.filter(n=>n!==d.unb);toast(d.unb+' unblocked.');render()}
+ else if(d.x==='close')closeSheet();
+ else if(d.x==='block'){const w=$('#who').value;if(!BL.includes(w))BL.push(w);toast(w+' blocked. They can’t see or message you.');if(tab==='saf')render();closeSheet()}
+ else if(d.x==='hide'){hidden=!hidden;toast(hidden?'Profile hidden from feeds.':'Profile visible again.');if(tab==='saf')render();closeSheet()}
+ else if(d.x==='rep')$('#rp').innerHTML=`<label class='f'>Reason<select id='rs'>${REASONS.map(r=>`<option>${r}</option>`).join('')}</select></label><label class='f'>Details (optional)<input type='text' id='rd' maxlength='200'></label><button class='btn' style='width:100%;margin-top:12px' data-x='send'>Send report</button>`
+ else if(d.x==='send'){const w=$('#who').value;closeSheet();toast('Thanks. We’ll review your report about '+w+'.')}
+ else if(d.x==='export'){$('#ex').innerHTML=`<pre>${JSON.stringify({phone:'+91XXXXXX1234',badges:V,profileHidden:hidden,blocked:BL,note:'Demo export. No documents are stored.'},null,1).replace(/</g,'')}</pre>`}
+ else if(d.x==='del')openSheet(`<h2>Delete your account?</h2><p class='dim'>This can’t be undone. Type DELETE to confirm.</p><input type='text' id='dl' aria-label='Type DELETE' autocomplete='off'><button class='btn dg' style='width:100%;margin-top:12px' data-x='delgo'>Delete everything</button><button class='btn gh' style='width:100%;margin-top:8px' data-x='close'>Keep my account</button>`)
+ else if(d.x==='delgo'){if($('#dl').value==='DELETE'){closeSheet();$('#app').innerHTML=`<h1>Account deleted</h1><p class='dim'>Demo only: in the real app your data would be removed. Sorry to see you go.</p><button class='btn' onclick='location.reload()'>Start over</button>`}else toast('Type DELETE exactly to confirm.')}});
+document.addEventListener('input',e=>{const k=e.target.dataset.p;if(k){plan[k]=e.target.value;const pl=`I’m meeting a potential flatmate.\nWhere: ${plan.place||'(add place)'}\nWhen: ${plan.time||'(add time)'}\nI’ll message you after.`;$('#wa').href='https://wa.me/?text='+encodeURIComponent(pl)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NestMate: Step 8, Worst Flatmate Habit Wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--surface:#161412;--surface-2:#211E1A;--line:#2E2A25;--text:#F2EBDD;--text-dim:#9A9183;--lamp:#FFB547;--match:#7FD6A8;--friction:#FF6B4A;--verified:#6CC4FF;
+--f-head:"Bricolage Grotesque","Noto Sans Devanagari",sans-serif;--f-body:"Instrument Sans","Noto Sans Devanagari",system-ui,sans-serif;--f-num:"JetBrains Mono",ui-monospace,monospace;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f-body)}
+main{max-width:480px;margin:0 auto;padding:16px 16px 60px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--lamp);color:var(--bg);padding:10px 14px;border-radius:6px;z-index:20}
+h1,h2{font-family:var(--f-head);margin:0;letter-spacing:-.4px}h1{font-size:30px;line-height:1.1}h2{font-size:20px}
+h3{font:600 12px var(--f-body);color:var(--text-dim);margin:24px 0 8px;text-transform:uppercase;letter-spacing:.08em}
+.dim{color:var(--text-dim)}.sm{font-size:13px}.num{font-family:var(--f-num)}
+.btn{min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--lamp);background:var(--lamp);color:var(--bg);font:600 15px var(--f-body);cursor:pointer}
+.btn.gh{background:transparent;color:var(--lamp)}.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--verified);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.chip{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px 999px 999px 4px;font:400 14px var(--f-body);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp);background:var(--surface-2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px 20px 4px 20px;padding:14px;margin-top:12px}
+.card.p{border-style:dashed}
+.q{font:500 18px/1.35 var(--f-head);margin:8px 0 12px}
+.tag{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--text-dim)}
+.up{min-height:44px;min-width:76px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:500 15px var(--f-num);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:transform .15s}
+.up[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}.up:active{transform:scale(.94)}
+.lk{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:none;border:0;color:var(--text-dim);font:400 13px/1 var(--f-body);min-height:44px;padding:0 8px;margin:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.row a.lk{margin-left:auto}
+.tip{font-size:13px;color:var(--match);margin:10px 0 0}
+textarea,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:12px;font:400 16px var(--f-body);margin-top:6px}
+textarea{min-height:96px;resize:vertical}select{min-height:48px;padding:0 12px}
+label{display:block;margin-top:12px;font-size:13px;color:var(--text-dim)}
+.err{color:var(--friction);font-size:13px;min-height:20px;margin:6px 0 0}
+a.l{display:block;padding:10px 0;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;min-height:44px}a.l span{color:var(--text-dim);font-size:13px;display:block}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--lamp);padding:12px 18px;border-radius:999px;opacity:0;transition:opacity .2s;z-index:10;max-width:90vw;font-size:14px;pointer-events:none;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#feed">Skip to stories</a>
+<main>
+<h1>Worst Flatmate Habit wall</h1>
+<p class="dim">Anonymous, moderated and mildly traumatic. Spot a habit that makes you wince, and add it to your dealbreakers.</p>
+
+<h3>Your dealbreakers</h3>
+<div id="db" aria-live="polite"></div>
+
+<h3>Share yours</h3>
+<form id="f" class="card" style="margin-top:0" onsubmit="return false">
+<label for="tx" style="margin-top:0">What did your flatmate do?</label>
+<textarea id="tx" maxlength="200" placeholder="Keep it anonymous: no names, numbers or links."></textarea>
+<div class="row" style="justify-content:space-between"><span class="dim sm num" id="ct">0 / 200</span></div>
+<label for="cg">Habit type</label><select id="cg"></select>
+<p class="err" id="er" role="alert"></p>
+<button class="btn" id="sub" style="width:100%;margin-top:6px">Post anonymously</button>
+</form>
+
+<h3>The wall</h3>
+<div class="scroll" id="cats" role="group" aria-label="Filter by habit"></div>
+<div class="row" role="group" aria-label="Sort"><button class="chip" data-s="top" aria-pressed="true">Most upvoted</button><button class="chip" data-s="new" aria-pressed="false">Newest</button></div>
+<section id="feed" aria-label="Stories"></section>
+
+<h3>All NestMate screens</h3>
+<div class="card" style="margin-top:0;padding:4px 14px">
+<a class="l" target="_blank" rel="noopener" href="https://claude.ai/artifact/JdMZ2xwAHGgrj2UhvxVL6f">1. Design system<span>Tokens, dial, rings, chips</span></a>
+<a class="l" target="_blank" rel="noopener" href="https://claude.ai/artifact/HR9RQH2AXEqQ8r2qrxxepM">2. Onboarding<span>Phone OTP and lifestyle fingerprint</span></a>
+<a class="l" target="_blank" rel="noopener" href="https://claude.ai/artifact/GxzAV2j2gmZcgEe1pLQSzQ">3 and 4. Matching and Discover<span>48 profiles, swipe, breakdown</span></a>
+<a class="l" target="_blank" rel="noopener" href="https://claude.ai/artifact/KKnnwRZL1D5Ru43Pg52uKT">5. Chat and House Rules<span>Compatibility Ladder</span></a>
+<a class="l" target="_blank" rel="noopener" href="https://claude.ai/artifact/CX97xYhy15av8fJMotjZEE">6. Trust and safety<span>Verification, block, report, DPDP</span></a>
+<a class="l" target="_blank" rel="noopener" href="https://claude.ai/artifact/MnaH8gUiGACBZSw9wBdDVA" style="border:0">7. Listings and payments<span>Verified listings, UPI, Plus</span></a>
+</div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const CATS=['Dishes','Noise','Guests','Food','Bills','Smoking','Sleep'];
+const MAP={Dishes:['clean','Messy kitchen'],Noise:['noise','Loud at night'],Guests:['guests','Hosts parties'],Smoking:['smoking','Smokes'],Sleep:['sleep','Night owl']};
+const TIP={Food:'Tip: write “label your food” into your House Rules Card.',Bills:'Tip: agree how bills are split in your House Rules Card.'};
+const mk=(id,t,c,v)=>({id,t,c,v,s:'live'});
+let S=[mk(1,'Washed one plate in three weeks and called it “soaking.” The sink now has a fossil record.','Dishes',214),mk(2,'Played reels on speaker at 2 AM because “headphones hurt my ears.”','Noise',187),mk(3,'Said “just two friends” for a party. Fourteen people came. One stayed three days.','Guests',163),mk(4,'Ate my labelled leftovers and left the label behind. Politely.','Food',141),mk(5,'Left the AC on all day, then split the electricity bill “equally.”','Bills',129),mk(6,'Smoked on the balcony, then the smell moved into all my clothes.','Smoking',96),mk(7,'Lucknow summer, inverter running, and he used the geyser for fun. The bijli bill said hello.','Bills',88),mk(8,'Alarm every 5 minutes from 6 AM to 7:30 AM. Not his wake-up. Mine.','Sleep',77)];
+let V=new Set(),DB=['clean'],cat='All',sort='top',nid=100;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,3000)}
+const NAMES=Object.fromEntries(Object.values(MAP));
+function paintDb(){$('#db').innerHTML=`<div class='row'>${DB.length?DB.map(k=>`<button class='chip' data-rm='${k}' aria-label='Remove ${NAMES[k]}' aria-pressed='true'>${NAMES[k]} ×</button>`).join(''):`<span class='dim sm'>None yet. Optimist.</span>`}<span class='dim sm num'>${DB.length} / 5</span></div>`}
+function paintFeed(){
+ let ls=S.filter(s=>(cat==='All'||s.c===cat)&&(s.s==='live'||s.mine));
+ ls.sort((a,b)=>(b.mine&&b.s==='pending')-(a.mine&&a.s==='pending')||(sort==='top'?b.v-a.v:b.id-a.id));
+ $('#feed').innerHTML=ls.length?ls.map(s=>{const m=MAP[s.c],has=m&&DB.includes(m[0]);return`<article class='card ${s.s==='pending'?'p':''}'><span class='tag'>${s.c}</span> ${s.s==='pending'?`<span class='tag'>Pending review</span>`:''}<p class='q'>${esc(s.t)}</p><div class='row'><button class='up' data-up='${s.id}' aria-pressed='${V.has(s.id)}' aria-label='Upvote, ${s.v+(V.has(s.id)?1:0)} so far' ${s.s==='pending'?'disabled':''}>▲ <span>${s.v+(V.has(s.id)?1:0)}</span></button>${m?`<button class='chip' data-db='${m[0]}' aria-pressed='${has}'>${has?'On my dealbreakers':'Add “'+m[1]+'” to dealbreakers'}</button>`:''}<a class='lk' target='_blank' rel='noopener' href='https://wa.me/?text=${encodeURIComponent('“'+s.t+'” — Worst Flatmate Habit, NestMate')}'>Share</a><button class='lk' data-rp='${s.id}'>Report</button></div>${TIP[s.c]?`<p class='tip'>${TIP[s.c]}</p>`:''}</article>`}).join(''):`<div class='card'><b>Nothing here. Suspiciously peaceful.</b><p class='dim' style='margin:6px 0 0'>Either nobody has suffered in this category, or they’re still washing dishes. Post the first story.</p></div>`}
+function paintCats(){$('#cats').innerHTML=['All',...CATS].map(c=>`<button class='chip' data-c='${c}' aria-pressed='${cat===c}'>${c}</button>`).join('')}
+$('#cg').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('#tx').oninput=e=>{$('#ct').textContent=e.target.value.length+' / 200';$('#er').textContent=''};
+$('#sub').onclick=()=>{const t=$('#tx').value.trim(),er=$('#er');
+ if(t.length<20)return er.textContent='Give us a bit more, at least 20 characters.';
+ if(/\d{6,}|@|https?:|www\./i.test(t))return er.textContent='No phone numbers, emails or links please. Stories stay anonymous.';
+ const s={id:nid++,t,c:$('#cg').value,v:0,s:'pending',mine:true};S.push(s);$('#tx').value='';$('#ct').textContent='0 / 200';cat='All';paintCats();paintFeed();toast('Sent for review. Only you can see it for now.');
+ setTimeout(()=>{s.s='live';paintFeed();toast('A moderator approved your story (demo). It’s live.')},2500)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.up){const id=+d.up;V.has(id)?V.delete(id):V.add(id);paintFeed()}
+ else if(d.db){if(DB.includes(d.db))DB=DB.filter(k=>k!==d.db);else if(DB.length<5)DB.push(d.db);else return toast('You already have 5. Remove one first.');paintDb();paintFeed()}
+ else if(d.rm){DB=DB.filter(k=>k!==d.rm);paintDb();paintFeed()}
+ else if(d.c){cat=d.c;paintCats();paintFeed()}
+ else if(d.s){sort=d.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));paintFeed()}
+ else if(d.rp)toast('Thanks. We’ll have a moderator look at it.')});
+paintDb();paintCats();paintFeed();
+</script>
+</body>
+</html>
