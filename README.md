@@ -23,10 +23,11 @@ Phir browser me http://localhost:3000 kholo.
 ## Online karna
 GitHub repo ko Vercel se jodo (Import Project). Environment variables Vercel settings me daalo.
 
-## Aage ka kaam
-1. Supabase me `supabase/schema.sql` chalao.
-2. Phone OTP login jodo.
-3. Prototype pages ko dheere dheere asli Next.js screens me badlo (login, profile, Discover, chat, listings).
+## Production limitations
+- Listings and viewing requests require Firestore to be enabled and the current `firestore.rules` to be published.
+- Viewing requests are private to the room owner and seeker; rent/deposit payment happens outside NestMate.
+- Listing verification and payment processing are not integrated. Do not treat listing badges or demo checkout as independent verification or a real payment.
+- `public/prototype/` is sample-only and is separate from the Next.js website.
 
 ## Website aur login (Firebase, email + password)
 Website light theme me hai. Login Firebase se hota hai (sirf email, phone nahi).
@@ -34,7 +35,7 @@ Website light theme me hai. Login Firebase se hota hai (sirf email, phone nahi).
 2. Project settings > "Your apps" > Web (`</>`) app jodo. Jo config dikhe usse `.env.local` me daalo (`NEXT_PUBLIC_FIREBASE_*`, `.env.example` dekho).
 3. Authentication > Get started > Sign-in method > **Email/Password** ko Enable karo.
 4. Authentication > Settings > Authorized domains me `localhost` pehle se hota hai. Vercel par daalne ke baad uska domain bhi jodo.
-5. Account state cloud par sync aur real-user matching/chat chalu karne ke liye Firebase Console > **Firestore Database** me default database create karo, `.env.local` me `NEXT_PUBLIC_FIRESTORE_ENABLED=true` set karo, aur `firestore.rules` ko Firestore Rules tab me publish karo. Flag `true` na ho to account state browser ke per-user local storage me rahegi aur Firestore requests nahi bheji jayengi.
+5. Account state cloud par sync, real-user matching/chat, shared room listings aur viewing requests chalu karne ke liye Firebase Console > **Firestore Database** me default database create karo, `.env.local` me `NEXT_PUBLIC_FIRESTORE_ENABLED=true` set karo, aur `firestore.rules` ko Firestore Rules tab me publish karo. Viewing request messages sirf requester aur room owner ko dikhte hain. Flag `true` na ho to account state browser ke per-user local storage me rahegi aur Firestore requests nahi bheji jayengi.
 6. Firebase email verification link setup ke liye neeche ke steps follow karo.
 7. `npm install`, phir `npm run dev`, phir http://localhost:3000 kholo.
 

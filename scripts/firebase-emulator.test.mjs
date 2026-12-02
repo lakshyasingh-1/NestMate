@@ -20,6 +20,7 @@ import {
   query,
   runTransaction,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
@@ -274,5 +275,142 @@ test("isolates accounts and persists mutual-match chats between two users", asyn
   assert.equal(
     persistedMessages.docs.some((message) => message.id === messageId),
     true
+  );
+});
+
+test("shares owner listings and isolates viewing requests to the owner and requester", async () => {
+  const owner = createClient("listing-owner");
+  const seeker = createClient("listing-seeker");
+  const outsider = createClient("listing-outsider");
+  const ownerUser = await createUserWithEmailAndPassword(
+    owner.auth,
+    "listing-owner@example.test",
+    "NestMate-test-Password1"
+  );
+  const seekerUser = await createUserWithEmailAndPassword(
+    seeker.auth,
+    "listing-seeker@example.test",
+    "NestMate-test-Password1"
+  );
+  const outsiderUser = await createUserWithEmailAndPassword(
+    outsider.auth,
+    "listing-outsider@example.test",
+    "NestMate-test-Password1"
+  );
+
+  const listingId = "shared-room-1";
+  await setDoc(doc(owner.db, "listings", listingId), {
+    id: listingId,
+    ownerUid: ownerUser.user.uid,
+    ownerName: "Room Owner",
+    createdAt: Date.now(),
+    city: "Bengaluru",
+    loc: "Koramangala",
+    title: "Room · 1 flatmate",
+    rent: 12000,
+    dep: 24000,
+    furn: "Semi-furnished",
+    am: ["Wi-Fi"],
+    from: "1 Aug 2026",
+    fm: "1 current",
+    ver: 0,
+    photos: ["data:image/jpeg;base64,room-photo"],
+    until: "31 Aug 2026",
+  });
+  assert.equal((await getDoc(doc(seeker.db, "listings", listingId))).data().ownerName, "Room Owner");
+  await assert.rejects(
+    setDoc(doc(seeker.db, "listings", listingId), {
+      id: listingId,
+      ownerUid: seekerUser.user.uid,
+      ownerName: "Not the owner",
+    })
+  );
+
+  const inquiryId = `${listingId}__${seekerUser.user.uid}`;
+  const inquiryRef = doc(seeker.db, "listing_inquiries", inquiryId);
+  await setDoc(inquiryRef, {
+    listingId,
+    listingTitle: "Room · 1 flatmate",
+    ownerUid: ownerUser.user.uid,
+    ownerName: "Room Owner",
+    requesterUid: seekerUser.user.uid,
+    requesterName: "Room Seeker",
+    message: "I work nearby and would like to see the room.",
+    preferredVisit: "2026-08-03",
+    status: "pending",
+    ownerResponse: "",
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  });
+
+  const messageRef = doc(
+    seeker.db,
+    "listing_inquiries",
+    inquiryId,
+    "messages",
+    "seeker-message"
+  );
+  await setDoc(messageRef, {
+    senderUid: seekerUser.user.uid,
+    recipientUid: ownerUser.user.uid,
+    text: "Could you share the nearest metro station?",
+    createdAt: Date.now(),
+  });
+  assert.equal((await getDoc(doc(
+    owner.db,
+    "listing_inquiries",
+    inquiryId,
+    "messages",
+    "seeker-message"
+  ))).data().text, "Could you share the nearest metro station?");
+  await assert.rejects(getDoc(doc(
+    outsider.db,
+    "listing_inquiries",
+    inquiryId,
+    "messages",
+    "seeker-message"
+  )));
+
+  const received = await getDocs(
+    query(collection(owner.db, "listing_inquiries"), where("ownerUid", "==", ownerUser.user.uid))
+  );
+  assert.equal(received.size, 1);
+  await assert.rejects(getDoc(doc(outsider.db, "listing_inquiries", inquiryId)));
+  await assert.rejects(
+    updateDoc(inquiryRef, {
+      status: "accepted",
+      ownerResponse: "Come at 5 PM.",
+      updatedAt: Date.now(),
+    })
+  );
+  await assert.rejects(
+    setDoc(doc(seeker.db, "listing_inquiries", inquiryId), {
+      listingId,
+      listingTitle: "Room · 1 flatmate",
+      ownerUid: outsiderUser.user.uid,
+      ownerName: "Other owner",
+      requesterUid: seekerUser.user.uid,
+      requesterName: "Room Seeker",
+      message: "I work nearby and would like to see the room.",
+      preferredVisit: "2026-08-03",
+      status: "pending",
+      ownerResponse: "",
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+  );
+
+  await updateDoc(doc(owner.db, "listing_inquiries", inquiryId), {
+    status: "accepted",
+    ownerResponse: "Come at 5 PM.",
+    updatedAt: Date.now(),
+  });
+  assert.equal((await getDoc(inquiryRef)).data().status, "accepted");
+  await assert.rejects(
+    updateDoc(doc(owner.db, "listing_inquiries", inquiryId), {
+      status: "declined",
+      ownerResponse: "Changed after accepting.",
+      updatedAt: Date.now(),
+    })
   );
 });

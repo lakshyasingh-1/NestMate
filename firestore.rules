@@ -130,6 +130,66 @@ service cloud.firestore {
           newData.stepVotes.size() == 0);
     }
 
+    function validListing(listingId, data) {
+      return data.keys().hasOnly([
+          "id", "ownerUid", "ownerName", "createdAt", "city", "loc", "title",
+          "rent", "dep", "furn", "am", "from", "fm", "ver", "photos", "until"
+        ]) &&
+        data.keys().hasAll([
+          "id", "ownerUid", "ownerName", "createdAt", "city", "loc", "title",
+          "rent", "dep", "furn", "am", "from", "fm", "ver", "photos", "until"
+        ]) &&
+        data.id == listingId &&
+        data.ownerUid == request.auth.uid &&
+        data.ownerName is string && data.ownerName.size() > 0 && data.ownerName.size() <= 80 &&
+        data.createdAt is int &&
+        data.city is string && data.city.size() > 0 && data.city.size() <= 100 &&
+        data.loc is string && data.loc.size() > 0 && data.loc.size() <= 100 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
+        data.rent is number && data.rent >= 2000 && data.rent <= 10000000 &&
+        data.dep is number && data.dep >= 0 && data.dep <= 10000000 &&
+        data.furn is string && data.furn in ["Unfurnished", "Semi-furnished", "Furnished"] &&
+        data.am is list && data.am.size() <= 20 &&
+        data.from is string && data.from.size() <= 40 &&
+        data.fm is string && data.fm.size() <= 40 &&
+        data.ver is int && data.ver == 0 &&
+        data.photos is list && data.photos.size() >= 1 && data.photos.size() <= 5 &&
+        data.photos[0] is string && data.photos[0].size() <= 160000 &&
+        (data.photos.size() < 2 || data.photos[1] is string && data.photos[1].size() <= 160000) &&
+        (data.photos.size() < 3 || data.photos[2] is string && data.photos[2].size() <= 160000) &&
+        (data.photos.size() < 4 || data.photos[3] is string && data.photos[3].size() <= 160000) &&
+        (data.photos.size() < 5 || data.photos[4] is string && data.photos[4].size() <= 160000) &&
+        data.until is string && data.until.size() <= 40;
+    }
+
+    function validInquiry(inquiryId, data) {
+      let listingPath = /databases/$(database)/documents/listings/$(data.listingId);
+      return exists(listingPath) &&
+        data.keys().hasOnly([
+          "listingId", "listingTitle", "ownerUid", "ownerName", "requesterUid",
+          "requesterName", "message", "preferredVisit", "status", "ownerResponse",
+          "createdAt", "updatedAt"
+        ]) &&
+        data.keys().hasAll([
+          "listingId", "listingTitle", "ownerUid", "ownerName", "requesterUid",
+          "requesterName", "message", "preferredVisit", "status", "ownerResponse",
+          "createdAt", "updatedAt"
+        ]) &&
+        inquiryId == data.listingId + "__" + data.requesterUid &&
+        data.ownerUid == get(listingPath).data.ownerUid &&
+        data.ownerUid is string && data.ownerUid != request.auth.uid &&
+        data.requesterUid == request.auth.uid &&
+        data.listingTitle is string && data.listingTitle.size() > 0 && data.listingTitle.size() <= 120 &&
+        data.ownerName is string && data.ownerName.size() <= 80 &&
+        data.requesterName is string && data.requesterName.size() <= 80 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 1000 &&
+        data.preferredVisit is string && data.preferredVisit.size() <= 40 &&
+        data.status == "pending" &&
+        data.ownerResponse == "" &&
+        data.createdAt is int &&
+        data.updatedAt is int;
+    }
+
     function validChat(chatId, data) {
       return validParticipants(chatId, data) &&
         data.keys().hasOnly([
@@ -237,11 +297,66 @@ service cloud.firestore {
     // Room listings are public, but only their owner can change or remove them.
     match /listings/{listingId} {
       allow read: if true;
-      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn() && validListing(listingId, request.resource.data);
       allow update: if signedIn() &&
         resource.data.ownerUid == request.auth.uid &&
+        validListing(listingId, request.resource.data) &&
         request.resource.data.ownerUid == resource.data.ownerUid;
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /listing_inquiries/{inquiryId} {
+      allow read: if signedIn() && (
+        resource.data.ownerUid == request.auth.uid ||
+        resource.data.requesterUid == request.auth.uid
+      );
+      allow create: if signedIn() && validInquiry(inquiryId, request.resource.data);
+      allow update: if signedIn() &&
+        resource.data.ownerUid == request.auth.uid &&
+        resource.data.status == "pending" &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "status", "ownerResponse", "updatedAt"
+        ]) &&
+        request.resource.data.status in ["accepted", "declined"] &&
+        request.resource.data.ownerResponse is string &&
+        request.resource.data.ownerResponse.size() >= 5 &&
+        request.resource.data.ownerResponse.size() <= 1000 &&
+        request.resource.data.updatedAt is int;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function inquiryPath() {
+          return /databases/$(database)/documents/listing_inquiries/$(inquiryId);
+        }
+
+        function canReadInquiryMessages() {
+          return signedIn() && exists(inquiryPath()) && (
+            get(inquiryPath()).data.ownerUid == request.auth.uid ||
+            get(inquiryPath()).data.requesterUid == request.auth.uid
+          );
+        }
+
+        allow read: if canReadInquiryMessages();
+        allow create: if canReadInquiryMessages() &&
+          request.resource.data.keys().hasOnly([
+            "senderUid", "recipientUid", "text", "createdAt"
+          ]) &&
+          request.resource.data.keys().hasAll([
+            "senderUid", "recipientUid", "text", "createdAt"
+          ]) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 1000 &&
+          request.resource.data.createdAt is int &&
+          (
+            (request.resource.data.senderUid == get(inquiryPath()).data.ownerUid &&
+              request.resource.data.recipientUid == get(inquiryPath()).data.requesterUid) ||
+            (request.resource.data.senderUid == get(inquiryPath()).data.requesterUid &&
+              request.resource.data.recipientUid == get(inquiryPath()).data.ownerUid)
+          );
+        allow update, delete: if false;
+      }
     }
 
     // Stories can only be modified by the account that created them.

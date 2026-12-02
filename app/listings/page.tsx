@@ -1,24 +1,31 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import CompatibilityRings from "@/components/ui/CompatibilityRings";
 import VerificationBadge from "@/components/ui/VerificationBadge";
+import { db } from "@/lib/firebase";
 import {
   ALL_CITIES,
   AMENITIES,
   compressImageFile,
   formatInr,
   LOCATIONS,
+  type ListingInquiry,
+  type ListingInquiryMessage,
   type RoomListing,
 } from "@/lib/nestmate-data";
 import { useNestMate } from "@/lib/store";
-
-const LISTING_PLANS = [
-  { price: 199, name: "Basic", desc: "Verified badge, 30 days" },
-  { price: 349, name: "Boost", desc: "Badge, 30 days, top of feed for 7 days" },
-  { price: 499, name: "Premium", desc: "Badge, 30 days, featured and priority" },
-];
 
 function formatDateLabel(d: string) {
   if (!d) return "";
@@ -31,13 +38,25 @@ function ListingsContent() {
   const searchParams = useSearchParams();
   const initialCity = searchParams.get("city");
 
-  const { state, addListing, activatePlus, showToast } = useNestMate();
-  const [tab, setTab] = useState<"browse" | "post">("browse");
+  const { state, user, activatePlus, showToast } = useNestMate();
+  const [tab, setTab] = useState<"browse" | "post" | "inquiries">("browse");
   const [cityFilter, setCityFilter] = useState<string>(
     initialCity && ALL_CITIES.includes(initialCity) ? initialCity : "All"
   );
   const [detailListing, setDetailListing] = useState<RoomListing | null>(null);
   const [plusModalOpen, setPlusModalOpen] = useState(false);
+  const [cloudListings, setCloudListings] = useState<RoomListing[]>([]);
+  const [sentInquiries, setSentInquiries] = useState<ListingInquiry[]>([]);
+  const [receivedInquiries, setReceivedInquiries] = useState<ListingInquiry[]>([]);
+  const [inquiryMessage, setInquiryMessage] = useState("");
+  const [preferredVisit, setPreferredVisit] = useState("");
+  const [sendingInquiry, setSendingInquiry] = useState(false);
+  const [responseDrafts, setResponseDrafts] = useState<Record<string, string>>({});
+  const [updatingInquiryId, setUpdatingInquiryId] = useState<string | null>(null);
+  const [activeInquiryId, setActiveInquiryId] = useState<string | null>(null);
+  const [inquiryMessages, setInquiryMessages] = useState<ListingInquiryMessage[]>([]);
+  const [replyDraft, setReplyDraft] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
 
   // UPI demo checkout state
   const [checkout, setCheckout] = useState<{
@@ -62,9 +81,6 @@ function ListingsContent() {
     fm: "1",
     am: [] as string[],
     photos: [] as string[],
-    ph: false,
-    pr: false,
-    plan: 199,
   });
 
   useEffect(() => {
@@ -73,7 +89,134 @@ function ListingsContent() {
     }
   }, [initialCity]);
 
-  const visibleListings = state.listings.filter(
+  useEffect(() => {
+    if (!db) return;
+    return onSnapshot(
+      collection(db, "listings"),
+      (snapshot) => {
+        const listings = snapshot.docs.flatMap((listingDoc) => {
+          const data = listingDoc.data();
+          if (
+            typeof data.ownerUid !== "string" ||
+            typeof data.city !== "string" ||
+            typeof data.loc !== "string" ||
+            typeof data.title !== "string" ||
+            typeof data.rent !== "number" ||
+            typeof data.photos === "undefined" ||
+            !Array.isArray(data.photos)
+          ) {
+            return [];
+          }
+          return [{
+            ...data,
+            id: listingDoc.id,
+            fit: 0,
+            fr: "",
+            mine: data.ownerUid === user?.uid,
+          } as RoomListing];
+        });
+        setCloudListings(listings);
+      },
+      () => showToast("Could not load shared rooms. Check the Firestore listing rules.")
+    );
+  }, [showToast, user?.uid]);
+
+  useEffect(() => {
+    if (!db || !user) {
+      setSentInquiries([]);
+      setReceivedInquiries([]);
+      return;
+    }
+
+    const sentQuery = query(
+      collection(db, "listing_inquiries"),
+      where("requesterUid", "==", user.uid)
+    );
+    const receivedQuery = query(
+      collection(db, "listing_inquiries"),
+      where("ownerUid", "==", user.uid)
+    );
+    const unsubscribeSent = onSnapshot(
+      sentQuery,
+      (snapshot) => {
+        setSentInquiries(snapshot.docs.map((entry) => ({
+          ...entry.data(),
+          id: entry.id,
+        } as ListingInquiry)));
+      },
+      () => showToast("Could not load your viewing requests.")
+    );
+    const unsubscribeReceived = onSnapshot(
+      receivedQuery,
+      (snapshot) => {
+        setReceivedInquiries(snapshot.docs.map((entry) => ({
+          ...entry.data(),
+          id: entry.id,
+        } as ListingInquiry)));
+      },
+      () => showToast("Could not load requests sent to you.")
+    );
+    return () => {
+      unsubscribeSent();
+      unsubscribeReceived();
+    };
+  }, [showToast, user]);
+
+  const allListings = useMemo(() => {
+    const listingIds = new Set(cloudListings.map((listing) => listing.id));
+    return [
+      ...cloudListings,
+      ...state.listings.filter((listing) => !listing.mine && !listingIds.has(listing.id)),
+    ];
+  }, [cloudListings, state.listings]);
+
+  const activeInquiry = useMemo(
+    () => [...sentInquiries, ...receivedInquiries].find((inquiry) => inquiry.id === activeInquiryId) || null,
+    [activeInquiryId, receivedInquiries, sentInquiries]
+  );
+  const displayedInquiryMessages = useMemo(() => {
+    if (!activeInquiry) return [];
+    const messages: ListingInquiryMessage[] = [{
+      id: "initial-request",
+      senderUid: activeInquiry.requesterUid,
+      recipientUid: activeInquiry.ownerUid,
+      text: activeInquiry.message,
+      createdAt: activeInquiry.createdAt,
+    }];
+    if (activeInquiry.ownerResponse) {
+      messages.push({
+        id: "owner-response",
+        senderUid: activeInquiry.ownerUid,
+        recipientUid: activeInquiry.requesterUid,
+        text: activeInquiry.ownerResponse,
+        createdAt: activeInquiry.updatedAt,
+      });
+    }
+    return [...messages, ...inquiryMessages].sort((a, b) => a.createdAt - b.createdAt);
+  }, [activeInquiry, inquiryMessages]);
+
+  useEffect(() => {
+    setInquiryMessages([]);
+    if (!db || !activeInquiry || !user) {
+      return;
+    }
+    const messagesQuery = query(
+      collection(db, "listing_inquiries", activeInquiry.id, "messages"),
+      orderBy("createdAt", "asc")
+    );
+    return onSnapshot(
+      messagesQuery,
+      (snapshot) => {
+        setInquiryMessages(snapshot.docs.map((entry) => ({
+          ...entry.data(),
+          id: entry.id,
+        } as ListingInquiryMessage)));
+      },
+      () => showToast("Could not load this conversation.")
+    );
+  }, [activeInquiry?.id, showToast, user]);
+
+  const visibleListings = allListings.filter(
     (l) => cityFilter === "All" || l.city === cityFilter
   );
 
@@ -82,8 +225,8 @@ function ListingsContent() {
     !!form.loc &&
     !!form.from &&
     form.photos.length > 0 &&
-    form.ph &&
-    form.pr;
+    !!db &&
+    !!user;
 
   const openCheckout = (item: string, amount: number, onSuccess: () => void) => {
     setUpiId("");
@@ -105,12 +248,20 @@ function ListingsContent() {
     }, 1200);
   };
 
-  const publishListing = () => {
+  const publishListing = async () => {
+    if (!db || !user) {
+      showToast("Sign in with Firestore enabled to publish a shared room.");
+      return;
+    }
     const untilDate = new Date();
     untilDate.setDate(untilDate.getDate() + 30);
     const fmNum = Number(form.fm);
-    const newListing: RoomListing = {
-      id: "y" + Date.now(),
+    const listingRef = doc(collection(db, "listings"));
+    const newListing = {
+      id: listingRef.id,
+      ownerUid: user.uid,
+      ownerName: state.profile.name || user.displayName || "Room owner",
+      createdAt: Date.now(),
       city: form.city,
       loc: form.loc,
       title: `Room · ${fmNum} flatmate${fmNum === 1 ? "" : "s"}`,
@@ -120,14 +271,16 @@ function ListingsContent() {
       am: form.am,
       from: formatDateLabel(form.from),
       fm: `${form.fm} current`,
-      fit: 0,
-      fr: "",
-      ver: 1,
-      mine: true,
+      ver: 0,
       photos: form.photos,
       until: formatDateLabel(untilDate.toISOString()),
     };
-    addListing(newListing);
+    try {
+      await setDoc(listingRef, newListing);
+    } catch {
+      showToast("Could not publish the room. Please check your connection and try again.");
+      return;
+    }
     setCityFilter(form.city);
     setTab("browse");
     setForm((prev) => ({
@@ -137,16 +290,118 @@ function ListingsContent() {
       am: [],
       photos: [],
       from: "",
-      ph: false,
-      pr: false,
     }));
+  };
+
+  const sendViewingRequest = async () => {
+    if (!db || !user || !detailListing?.ownerUid) {
+      showToast("This room is a demo listing and cannot receive viewing requests.");
+      return;
+    }
+    if (detailListing.ownerUid === user.uid) {
+      showToast("You cannot request a viewing for your own room.");
+      return;
+    }
+    if (inquiryMessage.trim().length < 10 || !preferredVisit) {
+      showToast("Add a short message and your preferred viewing date.");
+      return;
+    }
+
+    const requestId = `${detailListing.id}__${user.uid}`;
+    const now = Date.now();
+    setSendingInquiry(true);
+    try {
+      await setDoc(doc(db, "listing_inquiries", requestId), {
+        listingId: detailListing.id,
+        listingTitle: detailListing.title,
+        ownerUid: detailListing.ownerUid,
+        ownerName: detailListing.ownerName || "Room owner",
+        requesterUid: user.uid,
+        requesterName: state.profile.name || user.displayName || "Room seeker",
+        message: inquiryMessage.trim(),
+        preferredVisit,
+        status: "pending",
+        ownerResponse: "",
+        createdAt: now,
+        updatedAt: now,
+      });
+      setInquiryMessage("");
+      setPreferredVisit("");
+      setDetailListing(null);
+      setTab("inquiries");
+      showToast("Viewing request sent to the room owner.");
+    } catch {
+      showToast("Could not send your request. You may already have requested this room.");
+    } finally {
+      setSendingInquiry(false);
+    }
+  };
+
+  const respondToInquiry = async (
+    inquiry: ListingInquiry,
+    status: "accepted" | "declined"
+  ) => {
+    if (!db || !user || inquiry.ownerUid !== user.uid) {
+      showToast("Only the room owner can respond to this request.");
+      return;
+    }
+    const response = responseDrafts[inquiry.id]?.trim() || "";
+    if (response.length < 5) {
+      showToast("Add a short response for the room seeker.");
+      return;
+    }
+    setUpdatingInquiryId(inquiry.id);
+    try {
+      await updateDoc(doc(db, "listing_inquiries", inquiry.id), {
+        status,
+        ownerResponse: response,
+        updatedAt: Date.now(),
+      });
+      setResponseDrafts((previous) => ({ ...previous, [inquiry.id]: "" }));
+      showToast(status === "accepted" ? "Viewing request accepted." : "Viewing request declined.");
+    } catch {
+      showToast("Could not update this request. Please try again.");
+    } finally {
+      setUpdatingInquiryId(null);
+    }
+  };
+
+  const sendInquiryReply = async () => {
+    if (!db || !user || !activeInquiry) return;
+    const text = replyDraft.trim();
+    if (!text || text.length > 1000) {
+      showToast("Write a message of up to 1,000 characters.");
+      return;
+    }
+    setSendingReply(true);
+    try {
+      await setDoc(doc(collection(db, "listing_inquiries", activeInquiry.id, "messages")), {
+        senderUid: user.uid,
+        recipientUid: user.uid === activeInquiry.ownerUid
+          ? activeInquiry.requesterUid
+          : activeInquiry.ownerUid,
+        text,
+        createdAt: Date.now(),
+      });
+      setReplyDraft("");
+    } catch {
+      showToast("Could not send this message. Please try again.");
+    } finally {
+      setSendingReply(false);
+    }
   };
 
   const handlePhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).slice(0, 5 - form.photos.length);
     if (!files.length) return;
     try {
-      const urls = await Promise.all(files.map((f) => compressImageFile(f, 800)));
+      const urls = await Promise.all(files.map((f) => compressImageFile(f, 640)));
+      if (urls.some((url) => url.length > 160000) ||
+        [...form.photos, ...urls].reduce((total, url) => total + url.length, 0) > 650000) {
+        showToast("These photos are too large to publish. Choose smaller images.");
+        e.target.value = "";
+        return;
+      }
       setForm((prev) => ({ ...prev, photos: [...prev.photos, ...urls].slice(0, 5) }));
     } catch {
       showToast("One file wasn’t a readable image.");
@@ -161,7 +416,7 @@ function ListingsContent() {
           <div>
             <h1>Listings</h1>
             <p className="dim" style={{ marginTop: 4 }}>
-              Verified rooms with your lifestyle compatibility score built in.
+              Browse rooms, contact owners and arrange viewings directly.
             </p>
           </div>
           <div className="row-wrap" role="tablist">
@@ -182,6 +437,15 @@ function ListingsContent() {
               onClick={() => setTab("post")}
             >
               Post a room
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className="chip"
+              aria-selected={tab === "inquiries"}
+              onClick={() => setTab("inquiries")}
+            >
+              Viewing requests
             </button>
           </div>
         </div>
@@ -288,8 +552,10 @@ function ListingsContent() {
                         <span className="ok sm" style={{ fontWeight: 600 }}>
                           Yours
                         </span>
-                      ) : (
+                      ) : l.fit > 0 ? (
                         <CompatibilityRings score={l.fit} width={44} showScore />
+                      ) : (
+                        <span className="dim sm">{l.ownerName ? `By ${l.ownerName}` : "Room listing"}</span>
                       )}
                     </div>
 
@@ -303,11 +569,11 @@ function ListingsContent() {
 
                     <div className="row between" style={{ marginTop: 12, flexWrap: "wrap", gap: 8 }}>
                       <VerificationBadge
-                        label={l.ver ? "Verified listing" : "Not verified yet"}
+                        label={l.ver ? "Proof submitted" : "Not independently verified"}
                         tip={
                           l.ver
-                            ? "Geotagged photos and owner or tenant proof were checked."
-                            : "The poster hasn’t added geotagged photos and proof yet. Be extra careful."
+                            ? "The owner says proof is available, but NestMate has not independently verified it."
+                            : "NestMate has not independently verified this listing. Confirm details before paying."
                         }
                         verified={!!l.ver}
                       />
@@ -319,18 +585,18 @@ function ListingsContent() {
                         Live until {l.until}
                       </p>
                     ) : (
-                      <p className="fric">{l.fr}</p>
+                      <p className="fric">{l.fr || "Contact the owner to request a viewing."}</p>
                     )}
                   </article>
                 ))}
               </div>
             )}
           </>
-        ) : (
+        ) : tab === "post" ? (
           <div className="card lg" style={{ maxWidth: 680 }}>
             <h2>Post a room</h2>
             <p className="dim" style={{ marginTop: 4 }}>
-              Verified listings show their fit with each seeker. You pay once per listing, no subscription.
+              Share a room with seekers. Payment stays between you and the seeker; listings and viewing requests sync through Firestore.
             </p>
 
             <div className="grid g2" style={{ gap: 14, marginTop: 10 }}>
@@ -500,52 +766,11 @@ function ListingsContent() {
               )}
             </div>
 
-            <div className="eyebrow">Verification (demo)</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div className="card" style={{ background: "var(--surface-2)", padding: 14 }}>
-                <div className="row between">
-                  <span>Geotagged photo of the flat</span>
-                  <button
-                    type="button"
-                    className="btn ghost small"
-                    disabled={form.ph}
-                    onClick={() => setForm((p) => ({ ...p, ph: true }))}
-                  >
-                    {form.ph ? "Added ✓" : "Add"}
-                  </button>
-                </div>
-              </div>
-              <div className="card" style={{ background: "var(--surface-2)", padding: 14 }}>
-                <div className="row between">
-                  <span>Owner or tenant proof</span>
-                  <button
-                    type="button"
-                    className="btn ghost small"
-                    disabled={form.pr}
-                    onClick={() => setForm((p) => ({ ...p, pr: true }))}
-                  >
-                    {form.pr ? "Added ✓" : "Add"}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="eyebrow">Choose a plan</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {LISTING_PLANS.map((pl) => (
-                <button
-                  key={pl.price}
-                  type="button"
-                  className="chip col"
-                  aria-pressed={form.plan === pl.price}
-                  onClick={() => setForm((p) => ({ ...p, plan: pl.price }))}
-                >
-                  <b>
-                    {pl.name} · ₹{pl.price}
-                  </b>
-                  <div className="dim sm">{pl.desc}</div>
-                </button>
-              ))}
+            <div className="card" style={{ background: "var(--surface-2)", marginTop: 14 }}>
+              <b>Safety note</b>
+              <p className="dim sm" style={{ marginTop: 4 }}>
+                Listings are not independently verified. Agree rent and payment with the owner only after checking the room and documents.
+              </p>
             </div>
 
             <button
@@ -553,24 +778,218 @@ function ListingsContent() {
               className="btn full"
               style={{ marginTop: 20 }}
               disabled={!canPublish}
-              onClick={() =>
-                openCheckout(
-                  `Verified listing, ${LISTING_PLANS.find((p) => p.price === form.plan)?.name}`,
-                  form.plan,
-                  publishListing
-                )
-              }
+              onClick={() => void publishListing()}
             >
-              Pay ₹{form.plan} with UPI
+              Publish room
             </button>
             {!canPublish && (
               <p className="dim sm" style={{ marginTop: 8 }}>
-                Add rent (₹2,000+), a date, at least one flat photo and both proofs to continue.
+                Add rent (₹2,000+), a date and at least one photo. Publishing requires sign-in and Firestore enabled.
               </p>
             )}
           </div>
+        ) : (
+          <div className="grid g2">
+            <section className="card">
+              <h2>Requests sent</h2>
+              <p className="dim sm" style={{ marginTop: 4 }}>
+                Your viewing requests and the owner’s response appear here.
+              </p>
+              {sentInquiries.length === 0 ? (
+                <p className="dim sm" style={{ marginTop: 14 }}>You haven’t requested a viewing yet.</p>
+              ) : (
+                <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
+                  {[...sentInquiries].sort((a, b) => b.createdAt - a.createdAt).map((inquiry) => (
+                    <article key={inquiry.id} className="card" style={{ background: "var(--surface-2)" }}>
+                      <div className="row between">
+                        <b>{inquiry.listingTitle}</b>
+                        <span className="tag">{inquiry.status}</span>
+                      </div>
+                      <p className="dim sm" style={{ marginTop: 6 }}>
+                        Owner: {inquiry.ownerName} · Preferred visit: {formatDateLabel(inquiry.preferredVisit)}
+                      </p>
+                      <p style={{ marginTop: 8 }}>{inquiry.message}</p>
+                      {inquiry.ownerResponse && (
+                        <p className="ok sm" style={{ marginTop: 8 }}>
+                          Owner response: {inquiry.ownerResponse}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        className="btn ghost small"
+                        style={{ marginTop: 10 }}
+                        onClick={() => setActiveInquiryId(inquiry.id)}
+                      >
+                        Open conversation
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="card">
+              <h2>Requests received</h2>
+              <p className="dim sm" style={{ marginTop: 4 }}>
+                Respond to people who want to view one of your rooms.
+              </p>
+              {receivedInquiries.length === 0 ? (
+                <p className="dim sm" style={{ marginTop: 14 }}>No one has requested a viewing yet.</p>
+              ) : (
+                <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
+                  {[...receivedInquiries].sort((a, b) => b.createdAt - a.createdAt).map((inquiry) => (
+                    <article key={inquiry.id} className="card" style={{ background: "var(--surface-2)" }}>
+                      <div className="row between">
+                        <b>{inquiry.listingTitle}</b>
+                        <span className="tag">{inquiry.status}</span>
+                      </div>
+                      <p className="dim sm" style={{ marginTop: 6 }}>
+                        From {inquiry.requesterName} · Preferred visit: {formatDateLabel(inquiry.preferredVisit)}
+                      </p>
+                      <p style={{ marginTop: 8 }}>{inquiry.message}</p>
+                      {inquiry.status === "pending" ? (
+                        <>
+                          <label className="f" htmlFor={`response-${inquiry.id}`}>Reply to seeker</label>
+                          <textarea
+                            id={`response-${inquiry.id}`}
+                            rows={3}
+                            maxLength={1000}
+                            value={responseDrafts[inquiry.id] || ""}
+                            onChange={(event) => setResponseDrafts((previous) => ({
+                              ...previous,
+                              [inquiry.id]: event.target.value,
+                            }))}
+                            placeholder="Suggest a time or explain why this date won’t work."
+                          />
+                          <div className="row-wrap" style={{ marginTop: 8 }}>
+                            <button
+                              type="button"
+                              className="btn small"
+                              disabled={updatingInquiryId === inquiry.id}
+                              onClick={() => void respondToInquiry(inquiry, "accepted")}
+                            >
+                              Accept viewing
+                            </button>
+                            <button
+                              type="button"
+                              className="btn ghost small"
+                              disabled={updatingInquiryId === inquiry.id}
+                              onClick={() => void respondToInquiry(inquiry, "declined")}
+                            >
+                              Decline
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="ok sm" style={{ marginTop: 8 }}>
+                          Your response: {inquiry.ownerResponse}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        className="btn ghost small"
+                        style={{ marginTop: 10 }}
+                        onClick={() => setActiveInquiryId(inquiry.id)}
+                      >
+                        Open conversation
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         )}
       </div>
+
+      {activeInquiry && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setActiveInquiryId(null);
+              setReplyDraft("");
+            }
+          }}
+        >
+          <div className="modal-panel">
+            <div className="row between">
+              <div>
+                <h2>Room conversation</h2>
+                <p className="dim sm" style={{ marginTop: 4 }}>
+                  {activeInquiry.listingTitle} · {activeInquiry.status}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={() => {
+                  setActiveInquiryId(null);
+                  setReplyDraft("");
+                }}
+              >
+                Close
+              </button>
+            </div>
+            <div
+              aria-live="polite"
+              style={{
+                display: "grid",
+                gap: 10,
+                maxHeight: 320,
+                overflowY: "auto",
+                marginTop: 16,
+                padding: 4,
+              }}
+            >
+              {displayedInquiryMessages.map((message) => {
+                const isMine = message.senderUid === user?.uid;
+                const senderName = isMine
+                  ? "You"
+                  : message.senderUid === activeInquiry.ownerUid
+                    ? activeInquiry.ownerName
+                    : activeInquiry.requesterName;
+                return (
+                  <div
+                    key={message.id}
+                    style={{
+                      justifySelf: isMine ? "end" : "start",
+                      maxWidth: "90%",
+                      padding: 12,
+                      borderRadius: 12,
+                      background: isMine ? "var(--surface-2)" : "var(--surface)",
+                      border: "1px solid var(--line)",
+                    }}
+                  >
+                    <b className="sm">{senderName}</b>
+                    <p style={{ marginTop: 4, whiteSpace: "pre-wrap" }}>{message.text}</p>
+                  </div>
+                );
+              })}
+            </div>
+            <label className="f" htmlFor="inquiry-reply">Message</label>
+            <textarea
+              id="inquiry-reply"
+              rows={3}
+              maxLength={1000}
+              value={replyDraft}
+              onChange={(event) => setReplyDraft(event.target.value)}
+              placeholder="Coordinate a viewing time with the owner or seeker."
+            />
+            <button
+              type="button"
+              className="btn full"
+              style={{ marginTop: 10 }}
+              disabled={sendingReply || !replyDraft.trim()}
+              onClick={() => void sendInquiryReply()}
+            >
+              {sendingReply ? "Sending…" : "Send message"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Listing Detail Modal */}
       {detailListing && (
@@ -590,7 +1009,7 @@ function ListingsContent() {
                   {detailListing.loc}, {detailListing.city}
                 </div>
               </div>
-              {!detailListing.mine && (
+              {!detailListing.mine && detailListing.fit > 0 && (
                 <CompatibilityRings score={detailListing.fit} width={48} showScore />
               )}
             </div>
@@ -610,11 +1029,11 @@ function ListingsContent() {
 
             <div style={{ margin: "12px 0" }}>
               <VerificationBadge
-                label={detailListing.ver ? "Verified listing" : "Not verified yet"}
+                label={detailListing.ver ? "Proof submitted" : "Not independently verified"}
                 tip={
                   detailListing.ver
-                    ? "Geotagged photos and owner or tenant proof were checked."
-                    : "The poster hasn’t added geotagged photos and proof yet."
+                    ? "The owner says proof is available, but NestMate has not independently verified it."
+                    : "NestMate has not independently verified this listing. Confirm details before paying."
                 }
                 verified={!!detailListing.ver}
               />
@@ -654,12 +1073,70 @@ function ListingsContent() {
               )}
             </div>
 
-            {!detailListing.mine && (
+            {!detailListing.mine && detailListing.fit > 0 && (
               <>
                 <div className="eyebrow">Your fit with the poster</div>
                 <p className="ok">{detailListing.fit}/100 on lifestyle, from your profile.</p>
                 <p className="fric">{detailListing.fr}</p>
               </>
+            )}
+            {!detailListing.mine && detailListing.fit === 0 && detailListing.ownerName && (
+              <p className="dim sm" style={{ marginTop: 12 }}>
+                Posted by {detailListing.ownerName}
+              </p>
+            )}
+
+            {!detailListing.mine && detailListing.ownerUid && (
+              <div className="card" style={{ background: "var(--surface-2)", marginTop: 16 }}>
+                <h3>Request a viewing</h3>
+                {sentInquiries.some((inquiry) => inquiry.listingId === detailListing.id) ? (
+                  <p className="dim sm" style={{ marginTop: 8 }}>
+                    You’ve already contacted this owner. Check Viewing requests for updates.
+                  </p>
+                ) : (
+                  <>
+                    <p className="dim sm" style={{ marginTop: 4 }}>
+                      Your message and preferred date will be shared with {detailListing.ownerName || "the room owner"}.
+                    </p>
+                    <label className="f" htmlFor="viewing-date">Preferred viewing date</label>
+                    <input
+                      id="viewing-date"
+                      type="date"
+                      min={today}
+                      value={preferredVisit}
+                      onChange={(event) => setPreferredVisit(event.target.value)}
+                    />
+                    <label className="f" htmlFor="viewing-message">Message to owner</label>
+                    <textarea
+                      id="viewing-message"
+                      rows={4}
+                      maxLength={1000}
+                      value={inquiryMessage}
+                      onChange={(event) => setInquiryMessage(event.target.value)}
+                      placeholder="Introduce yourself and ask about viewing the room."
+                    />
+                    <button
+                      type="button"
+                      className="btn full"
+                      style={{ marginTop: 12 }}
+                      disabled={sendingInquiry || !db || !user}
+                      onClick={() => void sendViewingRequest()}
+                    >
+                      {sendingInquiry ? "Sending…" : "Send viewing request"}
+                    </button>
+                    {!db && (
+                      <p className="dim sm" style={{ marginTop: 8 }}>
+                        Viewing requests need Firestore enabled for this project.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            {!detailListing.mine && !detailListing.ownerUid && (
+              <p className="dim sm" style={{ marginTop: 14 }}>
+                This is a sample room. Contact and viewing requests are available on live owner listings.
+              </p>
             )}
 
             <div className="row" style={{ gap: 10, marginTop: 20 }}>
@@ -670,17 +1147,8 @@ function ListingsContent() {
               >
                 Back
               </button>
-              <button
-                type="button"
-                className="btn"
-                style={{ flex: 1 }}
-                onClick={() => {
-                  const isMine = detailListing.mine;
-                  setDetailListing(null);
-                  if (!isMine) showToast("Liked room. If they like you back, a chat opens.");
-                }}
-              >
-                {detailListing.mine ? "Close" : "Like this room"}
+              <button type="button" className="btn" style={{ flex: 1 }} onClick={() => setDetailListing(null)}>
+                Close
               </button>
             </div>
           </div>

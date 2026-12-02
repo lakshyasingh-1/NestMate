@@ -135,6 +135,9 @@ export interface ChatThread {
 
 export interface RoomListing {
   id: string;
+  ownerUid?: string;
+  ownerName?: string;
+  createdAt?: number;
   city: string;
   loc: string;
   title: string;
@@ -150,6 +153,30 @@ export interface RoomListing {
   mine?: boolean;
   photos?: string[];
   until?: string;
+}
+
+export interface ListingInquiry {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  ownerUid: string;
+  ownerName: string;
+  requesterUid: string;
+  requesterName: string;
+  message: string;
+  preferredVisit: string;
+  status: "pending" | "accepted" | "declined";
+  ownerResponse: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ListingInquiryMessage {
+  id: string;
+  senderUid: string;
+  recipientUid: string;
+  text: string;
+  createdAt: number;
 }
 
 export interface HabitStory {
