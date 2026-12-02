@@ -17,8 +17,10 @@ import {
   type Gender,
   LOCATIONS,
   profileToMatcherCriteria,
+  SEED_PROFILES,
   type UserProfile,
 } from "@/lib/nestmate-data";
+import { firebaseReady, firestoreEnabled } from "@/lib/firebase";
 import { useNestMate } from "@/lib/store";
 
 function DiscoverContent() {
@@ -209,6 +211,22 @@ function DiscoverContent() {
               {showFiltersMobile ? "Hide preferences" : "Edit preferences"}
             </button>
           </div>
+        </div>
+
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div className="row between">
+            <b>Live profiles from other members</b>
+            <span className="num" style={{ color: "var(--lamp-ink)" }}>{publicUsers.length}</span>
+          </div>
+          <p className="dim sm" style={{ marginTop: 4 }}>
+            {!firebaseReady
+              ? "Firebase is not configured for this deployment."
+              : !firestoreEnabled
+                ? "Shared profiles are off. Enable Firestore for local testing."
+                : publicUsers.length === 0
+                  ? "No other visible member profiles have synced yet. Each member must finish onboarding and keep their profile visible."
+                  : "These profiles are synced from member accounts. Use All matches or broaden your city/preferences to find them."}
+          </p>
         </div>
 
         <div className="split-layout">
@@ -458,7 +476,7 @@ function DiscoverContent() {
                 Behind the scenes ({out.length} filtered out)
               </summary>
               <p className="num dim sm" style={{ marginTop: 10 }}>
-                48 profiles → {inCity} in {p.city} → {out.length} filtered out → {shown.length} eligible
+                {SEED_PROFILES.length + publicUsers.length} profiles → {inCity} in {p.city} → {out.length} filtered out → {shown.length} eligible
               </p>
               <div style={{ marginTop: 10 }}>
                 {out.length === 0 ? (
