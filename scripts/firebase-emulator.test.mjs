@@ -11,6 +11,7 @@ import {
 import {
   collection,
   connectFirestoreEmulator,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -413,4 +414,7 @@ test("shares owner listings and isolates viewing requests to the owner and reque
       updatedAt: Date.now(),
     })
   );
+  await assert.rejects(deleteDoc(doc(seeker.db, "listings", listingId)));
+  await deleteDoc(doc(owner.db, "listings", listingId));
+  assert.equal((await getDoc(doc(seeker.db, "listings", listingId))).exists(), false);
 });

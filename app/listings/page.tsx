@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   orderBy,
@@ -53,6 +54,8 @@ function ListingsContent() {
   const [sendingInquiry, setSendingInquiry] = useState(false);
   const [responseDrafts, setResponseDrafts] = useState<Record<string, string>>({});
   const [updatingInquiryId, setUpdatingInquiryId] = useState<string | null>(null);
+  const [confirmDeleteListingId, setConfirmDeleteListingId] = useState<string | null>(null);
+  const [deletingListingId, setDeletingListingId] = useState<string | null>(null);
   const [activeInquiryId, setActiveInquiryId] = useState<string | null>(null);
   const [inquiryMessages, setInquiryMessages] = useState<ListingInquiryMessage[]>([]);
   const [replyDraft, setReplyDraft] = useState("");
@@ -277,8 +280,14 @@ function ListingsContent() {
     };
     try {
       await setDoc(listingRef, newListing);
-    } catch {
-      showToast("Could not publish the room. Please check your connection and try again.");
+    } catch (error) {
+      console.error("Could not publish room listing", error);
+      const code = error instanceof Error && "code" in error ? error.code : "";
+      showToast(
+        code === "permission-denied"
+          ? "Firestore denied publishing. Publish the latest firestore.rules and try again."
+          : "Could not publish the room. Check Firebase setup and your connection, then try again."
+      );
       return;
     }
     setCityFilter(form.city);
@@ -291,6 +300,30 @@ function ListingsContent() {
       photos: [],
       from: "",
     }));
+  };
+
+  const deleteListing = async (listing: RoomListing) => {
+    if (!db || !user || listing.ownerUid !== user.uid) {
+      showToast("Only the room owner can delete this listing.");
+      return;
+    }
+    setDeletingListingId(listing.id);
+    try {
+      await deleteDoc(doc(db, "listings", listing.id));
+      setConfirmDeleteListingId(null);
+      setDetailListing(null);
+      showToast("Room listing deleted.");
+    } catch (error) {
+      console.error("Could not delete room listing", error);
+      const code = error instanceof Error && "code" in error ? error.code : "";
+      showToast(
+        code === "permission-denied"
+          ? "Firestore denied deletion. Publish the latest firestore.rules and try again."
+          : "Could not delete the room. Check your connection and try again."
+      );
+    } finally {
+      setDeletingListingId(null);
+    }
   };
 
   const sendViewingRequest = async () => {
@@ -998,7 +1031,10 @@ function ListingsContent() {
           role="dialog"
           aria-modal="true"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setDetailListing(null);
+            if (e.target === e.currentTarget) {
+              setDetailListing(null);
+              setConfirmDeleteListingId(null);
+            }
           }}
         >
           <div className="modal-panel">
@@ -1072,6 +1108,45 @@ function ListingsContent() {
                 <span className="dim sm">None listed</span>
               )}
             </div>
+
+            {detailListing.ownerUid === user?.uid && (
+              <div style={{ marginTop: 16 }}>
+                {confirmDeleteListingId === detailListing.id ? (
+                  <div className="card" style={{ background: "var(--surface-2)" }}>
+                    <b>Delete this room listing?</b>
+                    <p className="dim sm" style={{ marginTop: 4 }}>
+                      It will be removed from Browse. Existing viewing conversations will remain available.
+                    </p>
+                    <div className="row-wrap" style={{ marginTop: 10 }}>
+                      <button
+                        type="button"
+                        className="btn ghost small"
+                        disabled={deletingListingId === detailListing.id}
+                        onClick={() => setConfirmDeleteListingId(null)}
+                      >
+                        Keep listing
+                      </button>
+                      <button
+                        type="button"
+                        className="btn small"
+                        disabled={deletingListingId === detailListing.id}
+                        onClick={() => void deleteListing(detailListing)}
+                      >
+                        {deletingListingId === detailListing.id ? "Deleting…" : "Delete permanently"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => setConfirmDeleteListingId(detailListing.id)}
+                  >
+                    Delete room listing
+                  </button>
+                )}
+              </div>
+            )}
 
             {!detailListing.mine && detailListing.fit > 0 && (
               <>
