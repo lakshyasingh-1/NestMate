@@ -14,7 +14,7 @@ export const firebaseReady = Boolean(cfg.apiKey && cfg.projectId && cfg.appId);
 export const firestoreEnabled =
   firebaseReady &&
   (process.env.NODE_ENV === "production" ||
-    process.env.NEXT_PUBLIC_FIRESTORE_ENABLED === "true");
+    process.env.NEXT_PUBLIC_FIRESTORE_ENABLED !== "false");
 
 const app =
   firebaseReady && typeof window !== "undefined"

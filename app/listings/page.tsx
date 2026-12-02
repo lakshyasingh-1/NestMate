@@ -223,13 +223,15 @@ function ListingsContent() {
     (l) => cityFilter === "All" || l.city === cityFilter
   );
 
-  const canPublish =
-    Number(form.rent) >= 2000 &&
-    !!form.loc &&
-    !!form.from &&
-    form.photos.length > 0 &&
-    !!db &&
-    !!user;
+  const publishBlockers = [
+    Number(form.rent) < 2000 ? "rent of ₹2,000 or more" : "",
+    !form.loc ? "an area" : "",
+    !form.from ? "an availability date" : "",
+    form.photos.length === 0 ? "at least one photo" : "",
+    !user ? "signing in" : "",
+    !db ? "a Firestore connection" : "",
+  ].filter(Boolean);
+  const canPublish = publishBlockers.length === 0;
 
   const openCheckout = (item: string, amount: number, onSuccess: () => void) => {
     setUpiId("");
@@ -817,7 +819,7 @@ function ListingsContent() {
             </button>
             {!canPublish && (
               <p className="dim sm" style={{ marginTop: 8 }}>
-                Add rent (₹2,000+), a date and at least one photo. Publishing requires sign-in and Firestore enabled.
+                To publish, add {publishBlockers.join(", ")}.
               </p>
             )}
           </div>
