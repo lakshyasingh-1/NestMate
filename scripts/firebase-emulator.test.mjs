@@ -247,10 +247,21 @@ test("isolates accounts and persists mutual-match chats between two users", asyn
   );
 
   await runTransaction(a.db, async (transaction) => {
-    const snapshot = await transaction.get(chatRef);
-    const chat = snapshot.data();
-    transaction.update(chatRef, { stepVotes: [uidA] });
+    await transaction.get(chatRef);
+    const requestText = "Member 1 requested to unlock Video call.";
+    transaction.update(chatRef, { stepVotes: [uidA], lastMessage: requestText });
+    transaction.set(doc(a.db, "chats", chatId, "messages", "ladder-request"), {
+      who: "sys",
+      senderUid: uidA,
+      text: requestText,
+      ts: Date.now(),
+    });
   });
+  const incomingRequest = await getDoc(
+    doc(b.db, "chats", chatId, "messages", "ladder-request")
+  );
+  assert.equal(incomingRequest.data().text, "Member 1 requested to unlock Video call.");
+  assert.equal((await getDoc(doc(b.db, "chats", chatId))).data().stepVotes[0], uidA);
   await runTransaction(b.db, async (transaction) => {
     const snapshot = await transaction.get(doc(b.db, "chats", chatId));
     const chat = snapshot.data();

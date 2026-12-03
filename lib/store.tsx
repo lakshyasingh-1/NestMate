@@ -940,24 +940,36 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
         const messageRef = doc(collection(db, "chats", chatId, "messages"));
         void runTransaction(db, async (transaction) => {
           const snapshot = await transaction.get(chatRef);
-          if (!snapshot.exists()) return;
+          if (!snapshot.exists()) return "stale";
           const chat = snapshot.data();
           const participants = Array.isArray(chat.participants) ? chat.participants as string[] : [];
           const votes = Array.isArray(chat.stepVotes) ? chat.stepVotes as string[] : [];
-          if (!participants.includes(user.uid) || chat.step !== target.step || votes.includes(user.uid)) return;
+          if (!participants.includes(user.uid) || chat.step !== target.step || votes.includes(user.uid)) {
+            return "stale";
+          }
 
           const nextVotes = [...votes, user.uid];
           if (participants.every((uid) => nextVotes.includes(uid))) {
             const text = `${state.profile.name} and ${target.name} agreed. ${stepNames[nextStep]} is unlocked.${extra}`;
             transaction.update(chatRef, { step: nextStep, stepVotes: [], lastMessage: text });
             transaction.set(messageRef, { who: "sys", senderUid: user.uid, text, ts: Date.now() });
+            return "unlocked";
           } else {
-            transaction.update(chatRef, { stepVotes: nextVotes });
+            const text = `${state.profile.name} requested to unlock ${stepNames[nextStep]}.`;
+            transaction.update(chatRef, { stepVotes: nextVotes, lastMessage: text });
+            transaction.set(messageRef, { who: "sys", senderUid: user.uid, text, ts: Date.now() });
+            return "requested";
           }
-        }).catch((error) => {
-          console.error("Could not update chat compatibility ladder", error);
-          showToast("Could not update the Compatibility Ladder. Try again.");
-        });
+        })
+          .then((result) => {
+            if (result === "requested") {
+              showToast(`Request sent to ${target.name} to unlock ${stepNames[nextStep]}.`);
+            }
+          })
+          .catch((error) => {
+            console.error("Could not update chat compatibility ladder", error);
+            showToast("Could not update the Compatibility Ladder. Try again.");
+          });
         return;
       }
 
