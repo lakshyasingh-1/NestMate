@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChatIcon } from "@/components/ui/Icons";
+import ZoomMeetingFrame from "@/components/ui/ZoomMeetingFrame";
 import {
   CHAT_ICEBREAKERS,
   compressImageFile,
@@ -42,6 +43,25 @@ function getVideoCallRoom(text: string) {
   return match?.[1] || null;
 }
 
+function getZoomCallInvite(text: string) {
+  const prefix = `${VIDEO_CALL_INVITE_PREFIX}zoom:`;
+  if (!text.startsWith(prefix)) return null;
+  const payload = text.slice(prefix.length);
+  const separator = payload.indexOf(":");
+  if (separator < 0) return null;
+  const meetingNumber = payload.slice(0, separator);
+  if (!/^\d{9,12}$/.test(meetingNumber)) return null;
+
+  try {
+    return {
+      meetingNumber,
+      password: decodeURIComponent(payload.slice(separator + 1)),
+    };
+  } catch {
+    return null;
+  }
+}
+
 function ChatsContent() {
   const searchParams = useSearchParams();
   const initialId = searchParams.get("id");
@@ -77,12 +97,14 @@ function ChatsContent() {
 
   // Video call state
   const [callState, setCallState] = useState<{
-    active: boolean;
-    ringing: boolean;
-    room: string;
+    meetingNumber: string;
+    password: string;
+    sdkKey: string;
+    signature: string;
+    userName: string;
     startedAt: number;
   } | null>(null);
-  const callTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [joiningCall, setJoiningCall] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -153,6 +175,49 @@ function ChatsContent() {
     e.target.value = "";
   };
 
+  const requestZoomSession = async (action: "create" | "join", inviteText?: string) => {
+    if (!user || !currentChat) throw new Error("Sign in to start a Zoom call.");
+    const token = await user.getIdToken();
+    const response = await fetch("/api/zoom/meeting", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        action,
+        chatId: currentChat.id,
+        ...(inviteText ? { inviteText } : {}),
+      }),
+    });
+    const result: unknown = await response.json().catch(() => null);
+    if (!result || typeof result !== "object") {
+      throw new Error("Zoom returned an invalid response.");
+    }
+    const data = result as Record<string, unknown>;
+    if (!response.ok) {
+      throw new Error(
+        typeof data.error === "string" ? data.error : "Could not prepare the Zoom call."
+      );
+    }
+    if (
+      typeof data.meetingNumber !== "string" ||
+      typeof data.password !== "string" ||
+      typeof data.sdkKey !== "string" ||
+      typeof data.signature !== "string" ||
+      typeof data.userName !== "string"
+    ) {
+      throw new Error("Zoom returned incomplete call details.");
+    }
+    return {
+      meetingNumber: data.meetingNumber,
+      password: data.password,
+      sdkKey: data.sdkKey,
+      signature: data.signature,
+      userName: data.userName,
+    };
+  };
+
   const startVideoCall = async () => {
     if (!currentChat) return;
     if (currentChatBlocked) {
@@ -163,50 +228,69 @@ function ChatsContent() {
       showToast("Unlock “Video call” in the Compatibility Ladder first.");
       return;
     }
+    if (!currentChat.isRealUser || !user) {
+      showToast("Zoom calls are available for signed-in, real-member matches.");
+      return;
+    }
     if (startingCall) return;
 
     setStartingCall(true);
     try {
-      const bytes = crypto.getRandomValues(new Uint8Array(16));
-      const room = `nm-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+      const session = await requestZoomSession("create");
+      const inviteText =
+        `${VIDEO_CALL_INVITE_PREFIX}zoom:${session.meetingNumber}:${encodeURIComponent(session.password)}`;
       const sent = await sendMessage(
         currentChat.id,
-        `${VIDEO_CALL_INVITE_PREFIX}${room}`,
+        inviteText,
         undefined,
         "sys"
       );
       if (!sent) return;
 
-      setCallState({ active: true, ringing: true, room, startedAt: Date.now() });
-      callTimer.current = setTimeout(() => {
-        setCallState((prev) => (prev ? { ...prev, ringing: false, startedAt: Date.now() } : null));
-      }, 1800);
+      setCallState({ ...session, startedAt: Date.now() });
     } catch (error) {
       console.error("Could not start video call", error);
-      showToast("Could not start the video call. Try again.");
+      showToast(error instanceof Error ? error.message : "Could not start the Zoom call.");
     } finally {
       setStartingCall(false);
     }
   };
 
-  const joinVideoCall = (room: string) => {
+  const joinVideoCall = async (inviteText: string) => {
     if (!currentChat || currentChatBlocked) return;
     if (currentChat.step < 1) {
       showToast("Unlock “Video call” in the Compatibility Ladder first.");
       return;
     }
-    setCallState({ active: true, ringing: false, room, startedAt: Date.now() });
+    if (joiningCall) return;
+    setJoiningCall(true);
+    try {
+      const session = await requestZoomSession("join", inviteText);
+      setCallState({ ...session, startedAt: Date.now() });
+    } catch (error) {
+      console.error("Could not join Zoom call", error);
+      showToast(error instanceof Error ? error.message : "Could not join the Zoom call.");
+    } finally {
+      setJoiningCall(false);
+    }
   };
 
-  const endVideoCall = () => {
-    if (callTimer.current) clearTimeout(callTimer.current);
-    if (callState && !callState.ringing && currentChat) {
+  const endVideoCall = useCallback(() => {
+    if (callState && currentChat) {
       const sec = Math.max(1, Math.round((Date.now() - callState.startedAt) / 1000));
       const durStr = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
       void sendMessage(currentChat.id, `Video call ended · ${durStr}`, undefined, "sys");
     }
     setCallState(null);
-  };
+  }, [callState, currentChat, sendMessage]);
+
+  const handleZoomError = useCallback(
+    (message: string) => {
+      console.error("Zoom Meeting SDK error", message);
+      showToast(`Zoom call: ${message}`);
+    },
+    [showToast]
+  );
 
   const generateHouseRulesImage = () => {
     if (!currentChat) return;
@@ -254,10 +338,6 @@ function ChatsContent() {
 
     setRulesImgUrl(canvas.toDataURL("image/png"));
   };
-
-  const jitsiUrl = callState
-    ? `https://meet.jit.si/${callState.room}#config.prejoinConfig.enabled=false&config.disableDeepLinking=true&userInfo.displayName=${encodeURIComponent(state.profile.name || "NestMate user")}`
-    : "";
 
   if (!authReady) {
     return (
@@ -546,23 +626,28 @@ function ChatsContent() {
                         />
                       )}
                       {(() => {
-                        const room = getVideoCallRoom(msg.text);
-                        if (!room) return msg.text;
+                        const zoomInvite = getZoomCallInvite(msg.text);
+                        const legacyInvite = getVideoCallRoom(msg.text);
+                        if (!zoomInvite && !legacyInvite) return msg.text;
                         return (
                           <div>
                             <span>
-                              {msg.senderUid === user?.uid
-                                ? "Video call invitation sent."
-                                : `${currentChat.name} invited you to a video call.`}
+                              {legacyInvite
+                                ? "This older call invite is no longer available. Start a new Zoom call."
+                                : msg.senderUid === user?.uid
+                                  ? "Zoom call invitation sent."
+                                  : `${currentChat.name} invited you to a Zoom call.`}
                             </span>{" "}
-                            <button
-                              type="button"
-                              className="btn small"
-                              disabled={currentChatBlocked}
-                              onClick={() => joinVideoCall(room)}
-                            >
-                              Join video call
-                            </button>
+                            {zoomInvite && (
+                              <button
+                                type="button"
+                                className="btn small"
+                                disabled={currentChatBlocked || joiningCall}
+                                onClick={() => void joinVideoCall(msg.text)}
+                              >
+                                {joiningCall ? "Joining Zoom…" : "Join Zoom call"}
+                              </button>
+                            )}
                           </div>
                         );
                       })()}
@@ -761,100 +846,26 @@ function ChatsContent() {
       </div>
 
       {/* Video Call Modal */}
-      {callState?.active && currentChat && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "var(--bg)",
-            zIndex: 70,
-            display: "flex",
-            flexDirection: "column",
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Video call"
-        >
-          {callState.ringing ? (
-            <div
-              style={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 16,
-                padding: 24,
-                textAlign: "center",
-              }}
-            >
-              <div
-                style={{
-                  width: 96,
-                  height: 96,
-                  borderRadius: "50%",
-                  border: "2px solid var(--lamp)",
-                  background: "var(--surface-2)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontFamily: "var(--f-head)",
-                  fontWeight: 700,
-                  fontSize: 44,
-                  color: "var(--lamp-ink)",
-                }}
-              >
-                {currentChat.name[0]}
-              </div>
-              <h2>{currentChat.name}</h2>
-              <p className="dim">Calling…</p>
-              <button
-                type="button"
-                className="btn"
-                style={{ background: "var(--friction)", borderColor: "var(--friction)" }}
-                onClick={endVideoCall}
-              >
-                Cancel
-              </button>
+      {callState && currentChat && (
+        <div className="zoom-call-modal" role="dialog" aria-modal="true" aria-label="Zoom video call">
+          <div className="zoom-call-header">
+            <div>
+              <strong>Zoom call with {currentChat.name}</strong>
+              <span>Allow camera and microphone access when your browser asks.</span>
             </div>
-          ) : (
-            <>
-              <iframe
-                title={`Video call with ${currentChat.name}`}
-                src={jitsiUrl}
-                allow="camera; microphone; fullscreen; display-capture"
-                style={{ flex: 1, border: 0, width: "100%" }}
-              />
-              <div
-                className="row between"
-                style={{
-                  padding: "12px 18px",
-                  background: "var(--surface)",
-                  borderTop: "1px solid var(--line)",
-                  flexWrap: "wrap",
-                  gap: 12,
-                }}
-              >
-                <span className="dim sm">Call hosted by Jitsi Meet. Allow camera and microphone when prompted.</span>
-                <a
-                  className="btn ghost small"
-                  href={jitsiUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Not loading? Open in new tab
-                </a>
-                <button
-                  type="button"
-                  className="btn small"
-                  style={{ background: "var(--friction)", borderColor: "var(--friction)" }}
-                  onClick={endVideoCall}
-                >
-                  End call
-                </button>
-              </div>
-            </>
-          )}
+            <button type="button" className="btn small" onClick={endVideoCall}>
+              Leave call
+            </button>
+          </div>
+          <ZoomMeetingFrame
+            meetingNumber={callState.meetingNumber}
+            password={callState.password}
+            sdkKey={callState.sdkKey}
+            signature={callState.signature}
+            userName={callState.userName}
+            onEnded={endVideoCall}
+            onError={handleZoomError}
+          />
         </div>
       )}
     </main>

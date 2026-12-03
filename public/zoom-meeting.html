@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>NestMate Zoom call</title>
+    <style>
+      html, body { width: 100%; height: 100%; margin: 0; background: #171321; color: #f0eafb; font: 16px system-ui, sans-serif; }
+      #zoom-loading { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <p id="zoom-loading">Connecting securely to Zoom…</p>
+    <script src="https://source.zoom.us/6.10.5/lib/vendor/react.min.js"></script>
+    <script src="https://source.zoom.us/6.10.5/lib/vendor/react-dom.min.js"></script>
+    <script src="https://source.zoom.us/6.10.5/lib/vendor/redux.min.js"></script>
+    <script src="https://source.zoom.us/6.10.5/lib/vendor/redux-thunk.min.js"></script>
+    <script src="https://source.zoom.us/6.10.5/lib/vendor/react-redux.min.js"></script>
+    <script src="https://source.zoom.us/6.10.5/lib/vendor/lodash.min.js"></script>
+    <script src="https://source.zoom.us/zoom-meeting-6.10.5.min.js"></script>
+    <script>
+      (() => {
+        const status = document.getElementById("zoom-loading");
+        const zoom = window.ZoomMtg;
+        const send = (message) => window.parent.postMessage(message, window.location.origin);
+        let joinStarted = false;
+
+        const reportError = (error) => {
+          const message = typeof error?.message === "string"
+            ? error.message
+            : "Zoom could not connect. Check camera and microphone permissions.";
+          status.textContent = message;
+          send({ type: "nestmate-zoom-error", message });
+        };
+
+        if (!zoom) {
+          reportError(new Error("Zoom Meeting SDK did not load. Check the network and try again."));
+          return;
+        }
+
+        try {
+          zoom.setZoomJSLib("https://source.zoom.us/6.10.5/lib", "/av");
+          zoom.preLoadWasm();
+          zoom.prepareWebSDK();
+          send({ type: "nestmate-zoom-ready" });
+        } catch (error) {
+          reportError(error);
+          return;
+        }
+
+        window.addEventListener("message", (event) => {
+          if (
+            event.origin !== window.location.origin ||
+            event.source !== window.parent ||
+            !event.data
+          ) {
+            return;
+          }
+
+          if (event.data.type === "nestmate-zoom-ping") {
+            send({ type: "nestmate-zoom-ready" });
+            return;
+          }
+          if (event.data.type !== "nestmate-zoom-join" || joinStarted) return;
+
+          const { meetingNumber, password, sdkKey, signature, userName } = event.data;
+          if (
+            typeof meetingNumber !== "string" ||
+            typeof password !== "string" ||
+            typeof sdkKey !== "string" ||
+            typeof signature !== "string" ||
+            typeof userName !== "string"
+          ) {
+            reportError(new Error("The Zoom call details are incomplete."));
+            return;
+          }
+
+          joinStarted = true;
+          status.textContent = "Joining your call…";
+          zoom.init({
+            leaveUrl: `${window.location.origin}/zoom-meeting-ended.html`,
+            patchJsMedia: true,
+            success: () => {
+              zoom.join({
+                sdkKey,
+                signature,
+                meetingNumber,
+                passWord: password,
+                userName,
+                success: () => {
+                  status.hidden = true;
+                  send({ type: "nestmate-zoom-joined" });
+                },
+                error: reportError,
+              });
+            },
+            error: reportError,
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -11,7 +11,7 @@ import { useNestMate } from "@/lib/store";
 
 const STEPS = [
   ["01", "Chat", "Break the ice with good questions, not small talk."],
-  ["02", "Video call", "An embedded Jitsi Meet call. No phone numbers shared."],
+  ["02", "Video call", "An embedded Zoom call. No phone numbers shared."],
   ["03", "Meet in public", "Pick a busy café and share your meetup plan with a friend."],
   ["04", "Visit the flat", "See the place together and agree your House Rules Card."],
 ];
@@ -96,7 +96,7 @@ const FAQS = [
   ],
   [
     "Do you show my phone number?",
-    "Video calls use an embedded Jitsi Meet session. Your phone number isn’t shared automatically.",
+    "Video calls use an embedded Zoom meeting. Your phone number isn’t shared automatically.",
   ],
   [
     "How does verification work?",

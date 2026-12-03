@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Call ended · NestMate</title>
+  </head>
+  <body>
+    <p>Call ended. You can return to NestMate.</p>
+    <script>
+      window.parent.postMessage({ type: "nestmate-zoom-ended" }, window.location.origin);
+    </script>
+  </body>
+</html>
