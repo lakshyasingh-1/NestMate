@@ -558,7 +558,7 @@ function ChatsContent() {
                         />
                       )}
                       {(() => {
-                        const room = msg.who === "sys" ? getVideoCallRoom(msg.text) : null;
+                        const room = getVideoCallRoom(msg.text);
                         if (!room) return msg.text;
                         return (
                           <div>
