@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   collection,
   deleteDoc,
@@ -36,6 +36,7 @@ function formatDateLabel(d: string) {
 }
 
 function ListingsContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialCity = searchParams.get("city");
 
@@ -48,6 +49,8 @@ function ListingsContent() {
   const [plusModalOpen, setPlusModalOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [cloudListings, setCloudListings] = useState<RoomListing[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(Boolean(db));
+  const [roomsLoadError, setRoomsLoadError] = useState<string | null>(null);
   const [sentInquiries, setSentInquiries] = useState<ListingInquiry[]>([]);
   const [receivedInquiries, setReceivedInquiries] = useState<ListingInquiry[]>([]);
   const [inquiryMessage, setInquiryMessage] = useState("");
@@ -94,7 +97,12 @@ function ListingsContent() {
   }, [initialCity]);
 
   useEffect(() => {
-    if (!db) return;
+    if (!db) {
+      setRoomsLoading(false);
+      return;
+    }
+    setRoomsLoading(true);
+    setRoomsLoadError(null);
     return onSnapshot(
       collection(db, "listings"),
       (snapshot) => {
@@ -120,9 +128,12 @@ function ListingsContent() {
           } as RoomListing];
         });
         setCloudListings(listings);
+        setRoomsLoading(false);
       },
       (error) => {
         console.error("Could not load shared rooms", error);
+        setRoomsLoadError(error.code);
+        setRoomsLoading(false);
         showToast(`Could not load shared rooms (${error.code}). Check Firestore access and rules.`);
       }
     );
@@ -303,6 +314,7 @@ function ListingsContent() {
     }
     setCityFilter(form.city);
     setTab("browse");
+    router.replace("/listings", { scroll: false });
     showToast("Room published and saved to shared listings.");
     setForm((prev) => ({
       ...prev,
@@ -541,7 +553,18 @@ function ListingsContent() {
             )}
 
             {/* Rooms grid */}
-            {visibleListings.length === 0 ? (
+            {roomsLoadError ? (
+              <div className="card">
+                <b>Could not load shared rooms.</b>
+                <p className="dim sm" style={{ marginTop: 6 }}>
+                  Firestore returned {roomsLoadError}. Check the deployed Firebase rules and retry.
+                </p>
+              </div>
+            ) : roomsLoading ? (
+              <div className="card">
+                <p className="dim">Loading shared rooms…</p>
+              </div>
+            ) : visibleListings.length === 0 ? (
               <div className="card">
                 <b>No rooms in {cityFilter} yet.</b>
                 <p className="dim" style={{ marginTop: 6 }}>
@@ -825,10 +848,16 @@ function ListingsContent() {
               type="button"
               className="btn full"
               style={{ marginTop: 20 }}
-              disabled={!canPublish || publishing}
-              onClick={() => void publishListing()}
+              disabled={publishing}
+              onClick={() => {
+                if (!canPublish) {
+                  showToast(`To publish, add ${publishBlockers.join(", ")}.`);
+                  return;
+                }
+                void publishListing();
+              }}
             >
-              {publishing ? "Publishing…" : "Publish room"}
+              {publishing ? "Publishing…" : canPublish ? "Publish room" : "Complete details to publish"}
             </button>
             {!canPublish && (
               <p className="dim sm" style={{ marginTop: 8 }}>
