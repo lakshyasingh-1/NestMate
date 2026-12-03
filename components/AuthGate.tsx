@@ -15,7 +15,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!requiresAuth || !authReady || user) return;
-    router.replace("/");
+    const destination = `${pathname}${window.location.search}${window.location.hash}`;
+    router.replace(`/login?next=${encodeURIComponent(destination)}`);
   }, [authReady, pathname, requiresAuth, router, user]);
 
   if (requiresAuth && (!authReady || !user)) {
