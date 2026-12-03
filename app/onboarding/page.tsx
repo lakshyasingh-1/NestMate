@@ -172,7 +172,7 @@ export default function OnboardingPage() {
     food: state.profile.ls.food,
     exp: state.profile.ls.exp,
     db: state.profile.db || [],
-    consent: true,
+    consent: false,
   }));
 
   useEffect(() => {
@@ -361,7 +361,7 @@ export default function OnboardingPage() {
                     checked={draft.womenOnly}
                     onChange={(e) => setDraft((p) => ({ ...p, womenOnly: e.target.checked }))}
                   />
-                  <span>Women-only matching: only show me verified women.</span>
+                  <span>Women-only matching: only show profiles that list their gender as woman. Profiles aren’t identity-verified.</span>
                 </label>
               )}
 

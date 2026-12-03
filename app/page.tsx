@@ -31,7 +31,7 @@ const FEATURES = [
   ],
   [
     "Trust badges",
-    "Account, DigiLocker ID, live selfie and work or college badges say what was checked. Only a yes/no flag is stored.",
+    "Identity, selfie and work-verification flows are previews and are not connected to verification providers.",
   ],
   [
     "House Rules Card",
@@ -39,22 +39,22 @@ const FEATURES = [
   ],
   [
     "Women-only mode",
-    "Match only with verified women. A first-class mode built right into the matching engine.",
+    "Women-only matching filters by profile gender; profiles are not identity-verified.",
   ],
 ];
 
 const PRODUCT_SURFACES = [
   {
     href: "/discover",
-    tag: "48 profiles · 6 cities",
+    tag: "Live member profiles",
     title: "Discover & Matching",
     desc: "Swipe or browse your daily 10 compatible flatmates with full 12-category breakdown and sleep overlap.",
   },
   {
     href: "/listings",
-    tag: "Verified rooms · Plus",
+    tag: "Live room listings",
     title: "Room Listings",
-    desc: "Browse verified flats with your lifestyle fit score alongside rent, deposit, amenities and move-in date.",
+    desc: "Browse member-posted rooms with fit score, rent, deposit, amenities and move-in date.",
   },
   {
     href: "/chats",
@@ -64,15 +64,15 @@ const PRODUCT_SURFACES = [
   },
   {
     href: "/wall",
-    tag: "Anonymous stories",
+    tag: "Private notes preview",
     title: "Habit Wall",
-    desc: "Read real flatmate horror stories and turn any red flag into a hard dealbreaker in one click.",
+    desc: "Keep private notes about habits. Public sharing and moderation are not connected yet.",
   },
   {
     href: "/trust",
-    tag: "Live selfie · DPDP",
+    tag: "Verification previews",
     title: "Trust & Safety",
-    desc: "Earn verification badges, share meetup plans, block or hide profiles, and manage your saved data.",
+    desc: "Explore verification previews, manage privacy settings, block or hide profiles, and export your data.",
   },
   {
     href: "/onboarding",
@@ -100,7 +100,7 @@ const FAQS = [
   ],
   [
     "How does verification work?",
-    "Badges say exactly what was checked. For ID we keep only a yes/no verified flag, never the document.",
+    "Verification flows are previews and are not connected to identity or work verification providers yet. Don’t treat preview badges as identity proof.",
   ],
   [
     "What about my data?",
@@ -108,7 +108,7 @@ const FAQS = [
   ],
   [
     "Which cities?",
-    "Bengaluru, Pune, Hyderabad, Delhi NCR, Mumbai, Chennai and Lucknow — with live profiles and room listings ready to explore.",
+    "Members can create profiles and room listings in Bengaluru, Pune, Hyderabad, Delhi NCR, Mumbai, Chennai and Lucknow. Matches depend on who has joined.",
   ],
 ];
 
@@ -161,8 +161,9 @@ export default function Home() {
             </div>
             <div className="row-wrap" style={{ marginTop: 22 }}>
               <VerificationBadge
-                label="Selfie & ID verified"
-                tip="Liveness check + DigiLocker yes/no flag. No raw ID image is ever stored."
+                label="Verification preview"
+                tip="Verification flows are previews and are not connected to a live verification provider."
+                verified={false}
               />
               <span className="tag">No looks-based swiping</span>
               <span className="tag">DPDP Act 2023</span>
@@ -174,10 +175,7 @@ export default function Home() {
               <div>
                 <div className="row-wrap" style={{ gap: 8 }}>
                   <b style={{ fontSize: 22, fontFamily: "var(--f-head)" }}>Aarav, 27</b>
-                  <VerificationBadge
-                    label="Selfie verified"
-                    tip="A liveness check confirmed this person matches their photos."
-                  />
+                  <span className="tag">Example profile · not a real member</span>
                 </div>
                 <div className="dim sm" style={{ marginTop: 4 }}>
                   Investment associate · Koramangala, Bengaluru
@@ -225,7 +223,7 @@ export default function Home() {
             <div>
               <h2>Every room of NestMate, built for the web</h2>
               <p className="dim" style={{ marginTop: 8 }}>
-                Explore the full flatmate experience — from lifestyle matching to House Rules and verified rooms.
+                Explore the flatmate experience — from lifestyle matching to House Rules and member-posted rooms.
               </p>
             </div>
             <Link className="btn ghost small" href="/dashboard">
@@ -308,7 +306,7 @@ export default function Home() {
             <div className="card">
               <h3>Public first meetups</h3>
               <p className="dim" style={{ marginTop: 8 }}>
-                Safety checklist before every first meetup, plus a WhatsApp plan you can send to a friend.
+                Use the safety checklist and create a shareable plan; NestMate does not contact anyone for you.
               </p>
             </div>
           </div>
@@ -317,9 +315,9 @@ export default function Home() {
 
       <section id="pricing" className="section alt">
         <div className="wrap">
-          <h2>Simple pricing</h2>
+          <h2>Pricing preview</h2>
           <p className="dim" style={{ marginTop: 10 }}>
-            Matching is free. No ads in your feed. We never sell your data.
+            Matching is free. Payments aren’t enabled yet; displayed amounts are examples and no charge is made.
           </p>
           <div className="grid g4" style={{ marginTop: 28 }}>
             {PLANS.map(([n, p, hot, items]) => (
@@ -341,7 +339,7 @@ export default function Home() {
         <div className="wrap">
           <h2>Pick your city</h2>
           <p className="dim" style={{ marginTop: 8 }}>
-            Jump straight into flatmate matching or verified rooms in your city.
+            Jump straight into flatmate matching or member-posted rooms in your city.
           </p>
           <div className="row-wrap" style={{ marginTop: 20, gap: 10 }}>
             {ALL_CITIES.map((c) => (

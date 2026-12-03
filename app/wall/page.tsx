@@ -35,7 +35,10 @@ export default function WallPage() {
     setCat("All");
   };
 
-  const visibleStories = state.stories
+  const stories = process.env.NODE_ENV === "production"
+    ? state.stories.filter((story) => story.mine)
+    : state.stories;
+  const visibleStories = stories
     .filter((s) => (cat === "All" || s.c === cat) && (s.s === "live" || s.mine))
     .sort((a, b) => {
       const aPend = a.mine && a.s === "pending" ? 1 : 0;
@@ -56,7 +59,7 @@ export default function WallPage() {
           <div>
             <h1>Worst Flatmate Habit wall</h1>
             <p className="dim" style={{ marginTop: 4 }}>
-              Anonymous, moderated and mildly traumatic. Spot a habit that makes you wince, and add it to your dealbreakers.
+              Share private notes about habits that make you wince. Public sharing and moderation are not connected yet.
             </p>
           </div>
         </div>
@@ -177,7 +180,7 @@ export default function WallPage() {
               <div className="card">
                 <b>Nothing here. Suspiciously peaceful.</b>
                 <p className="dim" style={{ marginTop: 6 }}>
-                  Either nobody has suffered in this category, or they’re still washing dishes. Post the first story.
+                  There are no private notes in this category yet. New notes are visible only to you.
                 </p>
               </div>
             ) : (
@@ -196,7 +199,7 @@ export default function WallPage() {
                     >
                       <div className="row-wrap">
                         <span className="tag">{s.c}</span>
-                        {s.s === "pending" && <span className="tag">Pending review</span>}
+                        {s.mine && <span className="tag">Private draft</span>}
                       </div>
 
                       <p
@@ -214,7 +217,7 @@ export default function WallPage() {
                       <div className="row-wrap">
                         <button
                           type="button"
-                          disabled={s.s === "pending"}
+                          disabled={s.mine || s.s === "pending"}
                           aria-pressed={upvoted}
                           onClick={() => toggleUpvote(s.id)}
                           style={{

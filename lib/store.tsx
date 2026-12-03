@@ -1147,16 +1147,9 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       const id = Date.now();
       const story: HabitStory = { id, t: text, c: category, v: 0, s: "pending", mine: true };
       setState((prev) => ({ ...prev, stories: [story, ...prev.stories] }));
-      showToast("Sent for review. Only you can see it for now.");
-      scheduleTimeout(() => {
-        setState((prev) => ({
-          ...prev,
-          stories: prev.stories.map((s) => (s.id === id ? { ...s, s: "live" } : s)),
-        }));
-        showToast("Your anonymous story is live on the wall.");
-      }, 1600);
+      showToast("Saved privately to your account. Public sharing isn’t available yet.");
     },
-    [scheduleTimeout, showToast]
+    [showToast]
   );
 
   const toggleUpvote = useCallback((storyId: number) => {

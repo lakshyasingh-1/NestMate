@@ -796,7 +796,8 @@ export function userProfileToSeedProfile(uid: string, p: UserProfile): SeedProfi
 export function evaluateMatches(
   me: MatcherCriteria,
   blockedNames: string[] = [],
-  extraProfiles: SeedProfile[] = []
+  extraProfiles: SeedProfile[] = [],
+  includeSeedProfiles = true
 ): { shown: EvaluatedMatch[]; out: { profile: SeedProfile; reason: string }[]; inCity: number } {
   const shown: EvaluatedMatch[] = [];
   const out: { profile: SeedProfile; reason: string }[] = [];
@@ -804,7 +805,7 @@ export function evaluateMatches(
 
   const seenIds = new Set<string>();
   const allCandidates: SeedProfile[] = [];
-  for (const cand of [...extraProfiles, ...SEED_PROFILES]) {
+  for (const cand of [...extraProfiles, ...(includeSeedProfiles ? SEED_PROFILES : [])]) {
     if (!seenIds.has(cand.id)) {
       seenIds.add(cand.id);
       allCandidates.push(cand);

@@ -1,13 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SEED_PROFILES } from "@/lib/nestmate-data";
 import { useNestMate } from "@/lib/store";
 
 export default function SafetyModal() {
-  const { safetyOpen, setSafetyOpen, state, blockUser, toggleHidden, showToast } = useNestMate();
-  const [target, setTarget] = useState("Ayesha");
+  const {
+    safetyOpen,
+    setSafetyOpen,
+    state,
+    publicUsers,
+    allChats,
+    blockUser,
+    toggleHidden,
+    showToast,
+  } = useNestMate();
+  const [target, setTarget] = useState("");
   const [reporting, setReporting] = useState(false);
+  const people = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...publicUsers.map((person) => person.name),
+          ...allChats.map((chat) => chat.name),
+          ...(process.env.NODE_ENV === "production"
+            ? []
+            : ["Ayesha", "Shivam", "Meghana", "Neha", ...SEED_PROFILES.slice(0, 10).map((person) => person.name)]),
+        ])
+      ).filter((name) => name && !state.blocked.includes(name)),
+    [allChats, publicUsers, state.blocked]
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -17,9 +39,11 @@ export default function SafetyModal() {
     return () => window.removeEventListener("keydown", onKey);
   }, [safetyOpen, setSafetyOpen]);
 
-  if (!safetyOpen) return null;
+  useEffect(() => {
+    if (!people.includes(target)) setTarget(people[0] || "");
+  }, [people, target]);
 
-  const people = Array.from(new Set(["Ayesha", "Shivam", "Meghana", "Neha", ...SEED_PROFILES.slice(0, 10).map((p) => p.name)]));
+  if (!safetyOpen) return null;
 
   return (
     <div
@@ -46,6 +70,7 @@ export default function SafetyModal() {
           Person
         </label>
         <select id="safety-who" value={target} onChange={(e) => setTarget(e.target.value)}>
+          {!people.length && <option value="">No members or chats available</option>}
           {people.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -57,6 +82,7 @@ export default function SafetyModal() {
           <button
             className="btn ghost small"
             type="button"
+            disabled={!target}
             onClick={() => {
               blockUser(target);
               setSafetyOpen(false);

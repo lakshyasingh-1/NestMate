@@ -15,7 +15,7 @@ export default function Footer() {
           <strong style={{ color: "var(--text)", fontFamily: "var(--f-head)" }}>
             Nest<span style={{ color: "var(--lamp-ink)" }}>Mate</span>
           </strong>{" "}
-          <span>· Built for India · DPDP Act 2023 compliant</span>
+          <span>· Built for India · Privacy-conscious design</span>
         </div>
         {showAppLinks && (
           <div className="footer-links">

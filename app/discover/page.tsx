@@ -45,6 +45,8 @@ function DiscoverContent() {
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
 
   const appliedCityRef = useRef<string | null>(null);
+  const includeDemoProfiles =
+    process.env.NODE_ENV !== "production" && (!firebaseReady || !firestoreEnabled);
 
   // Sync URL ?city=... only when the query parameter itself changes
   useEffect(() => {
@@ -60,17 +62,18 @@ function DiscoverContent() {
 
   const criteria = useMemo(() => profileToMatcherCriteria(state.profile), [state.profile]);
   const { shown, out, inCity } = useMemo(
-    () => evaluateMatches(criteria, state.blocked, publicUsers),
-    [criteria, state.blocked, publicUsers]
+    () => evaluateMatches(criteria, state.blocked, publicUsers, includeDemoProfiles),
+    [criteria, state.blocked, publicUsers, includeDemoProfiles]
   );
   const savedPool = useMemo(
     () =>
       evaluateMatches(
         { ...criteria, city: "Any city", wo: false, db: [] },
         state.blocked,
-        publicUsers
+        publicUsers,
+        includeDemoProfiles
       ).shown,
-    [criteria, state.blocked, publicUsers]
+    [criteria, state.blocked, publicUsers, includeDemoProfiles]
   );
   const unpassedMatches = useMemo(
     () => shown.filter((match) => !state.passedIds.includes(match.o.id)),
@@ -163,7 +166,10 @@ function DiscoverContent() {
   const cityAreas = LOCATIONS[p.city] || [];
 
   const checkSharedAndFric = shown.every((r) => r.shared.length >= 1 && r.fric);
-  const checkDealbreakers = shown.length === 0 || out.length >= 0;
+  const shownIds = new Set(shown.map((match) => match.o.id));
+  const checkDealbreakers = out.every(
+    ({ profile, reason }) => Boolean(reason) && !shownIds.has(profile.id)
+  );
   const checkScores = shown.every((r) => r.score >= 0 && r.score <= 100);
 
   return (
@@ -476,7 +482,7 @@ function DiscoverContent() {
                 Behind the scenes ({out.length} filtered out)
               </summary>
               <p className="num dim sm" style={{ marginTop: 10 }}>
-                {SEED_PROFILES.length + publicUsers.length} profiles → {inCity} in {p.city} → {out.length} filtered out → {shown.length} eligible
+                {publicUsers.length + (includeDemoProfiles ? SEED_PROFILES.length : 0)} profiles → {inCity} in {p.city} → {out.length} filtered out → {shown.length} eligible
               </p>
               <div style={{ marginTop: 10 }}>
                 {out.length === 0 ? (

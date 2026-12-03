@@ -181,6 +181,7 @@ function ListingsContent() {
   }, [showToast, user]);
 
   const allListings = useMemo(() => {
+    if (process.env.NODE_ENV === "production" || db) return cloudListings;
     const listingIds = new Set(cloudListings.map((listing) => listing.id));
     return [
       ...cloudListings,
