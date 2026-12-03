@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { firebaseReady } from "@/lib/firebase";
 import { useNestMate } from "@/lib/store";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", "/forgot-password", "/listings"]);
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
