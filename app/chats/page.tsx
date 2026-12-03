@@ -277,23 +277,34 @@ function ChatsContent() {
   return (
     <main className="page-shell">
       <div className="wrap">
-        <div className="page-head">
+        <div className="page-head chat-page-head">
           <div>
+            <div className="eyebrow chat-eyebrow">YOUR MATCHES, YOUR PACE</div>
             <h1>Chats</h1>
             <p className="dim" style={{ marginTop: 4 }}>
-              Your mutual matches. Walk each one up the Compatibility Ladder before you decide.
+              Get to know your future flatmates, one thoughtful conversation at a time.
             </p>
+          </div>
+          <div className="chat-page-summary">
+            <span className="chat-summary-icon"><ChatIcon size={20} color="var(--lamp-ink)" /></span>
+            <span>
+              <strong>{allChats.length} {allChats.length === 1 ? "connection" : "connections"}</strong>
+              <small>Mutual matches</small>
+            </span>
           </div>
         </div>
 
         <div className="chat-shell">
           {/* Left Pane: Conversations List */}
           <aside
-            className={`chat-pane${mobileShowThread ? " chat-hide-mobile" : ""}`}
-            style={{ padding: 14, gap: 10, overflowY: "auto", maxHeight: 700 }}
+            className={`chat-pane chat-sidebar${mobileShowThread ? " chat-hide-mobile" : ""}`}
           >
-            <div className="num dim sm" style={{ padding: "4px 6px" }}>
-              {allChats.length} MUTUAL {allChats.length === 1 ? "MATCH" : "MATCHES"}
+            <div className="chat-list-heading">
+              <div>
+                <strong>Your conversations</strong>
+                <span className="dim sm">Good things start with hello.</span>
+              </div>
+              <span className="chat-count">{allChats.length}</span>
             </div>
             {allChats.length === 0 ? (
               <div className="card" style={{ background: "var(--surface-2)", padding: 16 }}>
@@ -315,43 +326,15 @@ function ChatsContent() {
                 <button
                   key={m.id}
                   type="button"
+                  className={`chat-contact${selected ? " active" : ""}`}
                   onClick={() => {
                     setSelectedId(m.id);
                     setSubView("chat");
                     setRulesImgUrl(null);
                     setMobileShowThread(true);
                   }}
-                  style={{
-                    display: "flex",
-                    gap: 12,
-                    alignItems: "center",
-                    width: "100%",
-                    textAlign: "left",
-                    background: selected ? "var(--surface-2)" : "var(--bg)",
-                    border: `1px solid ${selected ? "var(--lamp)" : "var(--line)"}`,
-                    borderRadius: "4px 18px 4px 18px",
-                    padding: 12,
-                    color: "var(--text)",
-                    cursor: "pointer",
-                  }}
                 >
-                  <span
-                    style={{
-                      flex: "none",
-                      width: 46,
-                      height: 46,
-                      borderRadius: "50%",
-                      background: "var(--surface)",
-                      border: "1px solid var(--lamp)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--f-head)",
-                      fontWeight: 700,
-                      fontSize: 20,
-                      color: "var(--lamp-ink)",
-                    }}
-                  >
+                  <span className="chat-avatar">
                     {m.name[0]}
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
@@ -359,22 +342,14 @@ function ChatsContent() {
                       <b>
                         {m.name}, {m.age}
                       </b>
-                      <span className="num" style={{ color: "var(--lamp-ink)", fontSize: 16 }}>
-                        {m.score}
+                      <span className="chat-score num">
+                        {m.score}%
                       </span>
                     </span>
-                    <div
-                      className="dim sm"
-                      style={{
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        marginTop: 2,
-                      }}
-                    >
+                    <div className="chat-preview dim sm">
                       {m.msgs[m.msgs.length - 1]?.text || "Photo"}
                     </div>
-                    <div className="sm" style={{ color: "var(--lamp-ink)", marginTop: 2 }}>
+                    <div className="chat-step-line sm">
                       Step {m.step + 1} of 4 · {LADDER_STEPS[m.step]}
                       {m.isRealUser ? " · Live" : " · Sample"}
                     </div>
@@ -414,15 +389,7 @@ function ChatsContent() {
             ) : subView === "chat" ? (
               <>
                 {/* Thread Header */}
-                <div
-                  className="row between"
-                  style={{
-                    padding: "14px 18px",
-                    borderBottom: "1px solid var(--line)",
-                    gap: 10,
-                    flexWrap: "wrap",
-                  }}
-                >
+                <div className="row between chat-thread-top">
                   <div className="row gap">
                     <button
                       type="button"
@@ -563,7 +530,7 @@ function ChatsContent() {
                 </div>
 
                 {/* Messages */}
-                <div style={{ flex: 1, padding: "14px 18px", overflowY: "auto", maxHeight: 380 }}>
+                <div className="chat-message-list">
                   {currentChat.msgs.map((msg) => (
                     <div
                       key={msg.id}
@@ -612,7 +579,7 @@ function ChatsContent() {
                       : `${currentChat.name} blocked you.`} This conversation is read-only. Use Unblock to resume if you blocked them.
                   </p>
                 ) : (
-                  <div style={{ padding: "10px 18px 16px", borderTop: "1px solid var(--line)" }}>
+                  <div className="chat-composer">
                     <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 10 }}>
                       {CHAT_ICEBREAKERS.map((q) => (
                         <button

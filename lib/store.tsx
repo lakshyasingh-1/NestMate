@@ -241,6 +241,8 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const asyncTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const loadedUidRef = useRef<string | null>(null);
+  const initializedMessageChatsRef = useRef(new Set<string>());
+  const knownMessageIdsRef = useRef(new Map<string, Set<string>>());
 
   const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(() => {
@@ -331,6 +333,8 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       setBlockedByUids([]);
       setIncomingLikeUids([]);
       setActiveChatId("");
+      initializedMessageChatsRef.current.clear();
+      knownMessageIdsRef.current.clear();
 
       setUser(u);
       const verified = !!u?.emailVerified;
@@ -629,6 +633,21 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
             ts: m.ts || 0,
           });
         });
+        const initialized = initializedMessageChatsRef.current.has(activeChatId);
+        const knownMessageIds = knownMessageIdsRef.current.get(activeChatId) || new Set<string>();
+        const newIncomingCount = msgs.filter(
+          (message) => message.who === "them" && !knownMessageIds.has(message.id)
+        ).length;
+        if (initialized && newIncomingCount > 0) {
+          const chatName = realtimeChats.find((chat) => chat.id === activeChatId)?.name || "Your match";
+          showToast(
+            newIncomingCount === 1
+              ? `New message from ${chatName}.`
+              : `${newIncomingCount} new messages from ${chatName}.`
+          );
+        }
+        initializedMessageChatsRef.current.add(activeChatId);
+        knownMessageIdsRef.current.set(activeChatId, new Set(msgs.map((message) => message.id)));
         setRealtimeMessages((prev) => ({ ...prev, [activeChatId]: msgs }));
       },
       (error) => {
