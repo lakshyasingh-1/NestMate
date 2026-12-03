@@ -190,9 +190,25 @@ function ChatsContent() {
         ...(inviteText ? { inviteText } : {}),
       }),
     });
-    const result: unknown = await response.json().catch(() => null);
-    if (!result || typeof result !== "object") {
-      throw new Error("Zoom returned an invalid response.");
+    const responseText = await response.text();
+    let result: unknown;
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      const contentType = response.headers.get("content-type") || "unknown content type";
+      console.error("Zoom endpoint returned a non-JSON response", {
+        status: response.status,
+        contentType,
+      });
+      throw new Error(
+        `Zoom endpoint returned a non-JSON response (HTTP ${response.status}, ${contentType}). Check that the latest deployment is active.`
+      );
+    }
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      console.error("Zoom endpoint returned an invalid JSON payload", {
+        status: response.status,
+      });
+      throw new Error(`Zoom endpoint returned invalid data (HTTP ${response.status}).`);
     }
     const data = result as Record<string, unknown>;
     if (!response.ok) {
