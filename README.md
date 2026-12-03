@@ -24,7 +24,7 @@ Phir browser me http://localhost:3000 kholo.
 GitHub repo ko Vercel se jodo (Import Project). Environment variables Vercel settings me daalo.
 
 ## Production limitations
-- Listings and viewing requests require Firestore to be enabled and the current `firestore.rules` to be published.
+- Real-user matching, chat, block/unblock enforcement, listings, and viewing requests require Firestore to be enabled and the current `firestore.rules` to be published.
 - Viewing requests are private to the room owner and seeker; rent/deposit payment happens outside NestMate.
 - Listing verification and payment processing are not integrated. Do not treat listing badges or demo checkout as independent verification or a real payment.
 - `public/prototype/` is sample-only and is separate from the Next.js website.
@@ -35,7 +35,7 @@ Website light theme me hai. Login Firebase se hota hai (sirf email, phone nahi).
 2. Project settings > "Your apps" > Web (`</>`) app jodo. Jo config dikhe usse `.env.local` me daalo (`NEXT_PUBLIC_FIREBASE_*`, `.env.example` dekho).
 3. Authentication > Get started > Sign-in method > **Email/Password** ko Enable karo.
 4. Authentication > Settings > Authorized domains me `localhost` pehle se hota hai. Vercel par daalne ke baad uska domain bhi jodo.
-5. Account state cloud par sync, real-user matching/chat, shared room listings aur viewing requests chalu karne ke liye Firebase Console > **Firestore Database** me default database create karo aur `firestore.rules` ko Firestore Rules tab me publish karo. Firebase web config present hone par Firestore automatically enable hota hai; local demo ke liye `.env.local` mein `NEXT_PUBLIC_FIRESTORE_ENABLED=false` set karke disable kar sakte ho. Viewing request messages sirf requester aur room owner ko dikhte hain.
+5. Account state cloud par sync, real-user matching/chat, block/unblock enforcement, shared room listings aur viewing requests chalu karne ke liye Firebase Console > **Firestore Database** me default database create karo aur latest `firestore.rules` ko Firestore Rules tab me publish karo. Blocking is enforced by Firebase for both chat messages and listing-request conversations. Firebase web config present hone par Firestore automatically enable hota hai; local demo ke liye `.env.local` mein `NEXT_PUBLIC_FIRESTORE_ENABLED=false` set karke disable kar sakte ho. Viewing request messages sirf requester aur room owner ko dikhte hain.
 6. Firebase email verification link setup ke liye neeche ke steps follow karo.
 7. `npm install`, phir `npm run dev`, phir http://localhost:3000 kholo.
 

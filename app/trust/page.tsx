@@ -38,6 +38,7 @@ export default function TrustPage() {
   const router = useRouter();
   const {
     state,
+    blockedPeople,
     verifyBadge,
     toggleHidden,
     unblockUser,
@@ -348,18 +349,18 @@ export default function TrustPage() {
 
               <div className="eyebrow">Blocked people</div>
               <div className="card">
-                {state.blocked.length === 0 ? (
+                {blockedPeople.length === 0 ? (
                   <span className="dim">
                     Nobody blocked. Either you’re very lucky or very tolerant.
                   </span>
                 ) : (
-                  state.blocked.map((name) => (
-                    <div key={name} className="kv">
-                      <span>{name}</span>
+                  blockedPeople.map((person) => (
+                    <div key={person.uid || person.name} className="kv">
+                      <span>{person.name}</span>
                       <button
                         type="button"
                         className="btn ghost small"
-                        onClick={() => unblockUser(name)}
+                        onClick={() => void unblockUser(person.name, person.uid)}
                       >
                         Unblock
                       </button>

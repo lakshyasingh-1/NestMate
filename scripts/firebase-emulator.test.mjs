@@ -9,6 +9,7 @@ import {
   signOut,
 } from "firebase/auth";
 import {
+  collectionGroup,
   collection,
   connectFirestoreEmulator,
   deleteDoc,
@@ -233,6 +234,67 @@ test("isolates accounts and persists mutual-match chats between two users", asyn
     })
   );
 
+  const blockRef = doc(a.db, "users", uidA, "blockedUsers", uidB);
+  await setDoc(blockRef, {
+    blockerUid: uidA,
+    blockedUid: uidB,
+    createdAt: Date.now(),
+  });
+  assert.equal((await getDoc(blockRef)).exists(), true);
+  assert.equal(
+    (await getDocs(collection(a.db, "users", uidA, "blockedUsers"))).size,
+    1
+  );
+  assert.equal(
+    (await getDocs(query(
+      collectionGroup(b.db, "blockedUsers"),
+      where("blockedUid", "==", uidB)
+    ))).size,
+    1
+  );
+  await assert.rejects(
+    setDoc(doc(outsider.db, "users", uidA, "blockedUsers", uidB), {
+      blockerUid: uidA,
+      blockedUid: uidB,
+      createdAt: Date.now(),
+    })
+  );
+  await assert.rejects(deleteDoc(doc(b.db, "users", uidA, "blockedUsers", uidB)));
+
+  const blockedMessageBatch = writeBatch(b.db);
+  blockedMessageBatch.set(doc(b.db, "chats", chatId, "messages", "blocked-message"), {
+    who: "me",
+    senderUid: uidB,
+    text: "This must be rejected while blocked",
+    ts: Date.now(),
+  });
+  blockedMessageBatch.update(doc(b.db, "chats", chatId), {
+    lastMessage: "This must be rejected while blocked",
+  });
+  await assert.rejects(blockedMessageBatch.commit());
+
+  await deleteDoc(blockRef);
+  assert.equal((await getDoc(blockRef)).exists(), false);
+  assert.equal(
+    (await getDocs(collection(a.db, "users", uidA, "blockedUsers"))).size,
+    0
+  );
+  const unblockedMessageBatch = writeBatch(b.db);
+  unblockedMessageBatch.set(doc(b.db, "chats", chatId, "messages", "unblocked-message"), {
+    who: "me",
+    senderUid: uidB,
+    text: "Messaging works after unblock",
+    ts: Date.now(),
+  });
+  unblockedMessageBatch.update(doc(b.db, "chats", chatId), {
+    lastMessage: "Messaging works after unblock",
+  });
+  await unblockedMessageBatch.commit();
+  assert.equal(
+    (await getDoc(doc(b.db, "chats", chatId, "messages", "unblocked-message"))).data().text,
+    "Messaging works after unblock"
+  );
+
   await runTransaction(b.db, async (transaction) => {
     const snapshot = await transaction.get(doc(b.db, "chats", chatId));
     const chat = snapshot.data();
@@ -382,6 +444,35 @@ test("shares owner listings and isolates viewing requests to the owner and reque
     "messages",
     "seeker-message"
   )));
+
+  const blockRef = doc(
+    owner.db,
+    "users",
+    ownerUser.user.uid,
+    "blockedUsers",
+    seekerUser.user.uid
+  );
+  await setDoc(blockRef, {
+    blockerUid: ownerUser.user.uid,
+    blockedUid: seekerUser.user.uid,
+    createdAt: Date.now(),
+  });
+  await assert.rejects(
+    setDoc(doc(seeker.db, "listing_inquiries", inquiryId, "messages", "blocked-message"), {
+      senderUid: seekerUser.user.uid,
+      recipientUid: ownerUser.user.uid,
+      text: "This must be rejected while blocked",
+      createdAt: Date.now(),
+    })
+  );
+  await assert.rejects(
+    updateDoc(doc(owner.db, "listing_inquiries", inquiryId), {
+      status: "declined",
+      ownerResponse: "This must be rejected while blocked.",
+      updatedAt: Date.now(),
+    })
+  );
+  await deleteDoc(blockRef);
 
   const received = await getDocs(
     query(collection(owner.db, "listing_inquiries"), where("ownerUid", "==", ownerUser.user.uid))

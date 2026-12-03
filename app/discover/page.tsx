@@ -33,6 +33,8 @@ function DiscoverContent() {
     user,
     allChats,
     publicUsers,
+    blockedUids,
+    blockedByUids,
     incomingLikeUids,
     updateProfile,
     toggleDealbreaker,
@@ -61,19 +63,28 @@ function DiscoverContent() {
   }, [initialCity, updateProfile]);
 
   const criteria = useMemo(() => profileToMatcherCriteria(state.profile), [state.profile]);
+  const visiblePublicUsers = useMemo(
+    () =>
+      publicUsers.filter(
+        (person) =>
+          !person.uid ||
+          (!blockedUids.includes(person.uid) && !blockedByUids.includes(person.uid))
+      ),
+    [blockedByUids, blockedUids, publicUsers]
+  );
   const { shown, out, inCity } = useMemo(
-    () => evaluateMatches(criteria, state.blocked, publicUsers, includeDemoProfiles),
-    [criteria, state.blocked, publicUsers, includeDemoProfiles]
+    () => evaluateMatches(criteria, state.blocked, visiblePublicUsers, includeDemoProfiles),
+    [criteria, state.blocked, visiblePublicUsers, includeDemoProfiles]
   );
   const savedPool = useMemo(
     () =>
       evaluateMatches(
         { ...criteria, city: "Any city", wo: false, db: [] },
         state.blocked,
-        publicUsers,
+        visiblePublicUsers,
         includeDemoProfiles
       ).shown,
-    [criteria, state.blocked, publicUsers, includeDemoProfiles]
+    [criteria, state.blocked, visiblePublicUsers, includeDemoProfiles]
   );
   const unpassedMatches = useMemo(
     () => shown.filter((match) => !state.passedIds.includes(match.o.id)),

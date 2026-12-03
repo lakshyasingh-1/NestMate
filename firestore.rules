@@ -10,6 +10,12 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function areNotBlocked(uidA, uidB) {
+      let aBlocksB = /databases/$(database)/documents/users/$(uidA)/blockedUsers/$(uidB);
+      let bBlocksA = /databases/$(database)/documents/users/$(uidB)/blockedUsers/$(uidA);
+      return !exists(aBlocksB) && !exists(bBlocksA);
+    }
+
     function validPublicProfile(uid, data) {
       return data.keys().hasOnly([
           "id", "uid", "isRealUser", "name", "age", "g", "city", "locs", "job",
@@ -37,6 +43,7 @@ service cloud.firestore {
         data.keys().hasAll(["fromUid", "toUid", "kind", "ts"]) &&
         data.fromUid == request.auth.uid &&
         data.toUid is string && data.toUid != request.auth.uid &&
+        areNotBlocked(data.fromUid, data.toUid) &&
         likeId == data.fromUid + "__" + data.toUid &&
         data.kind in ["like", "pass", "save"] &&
         data.ts is int;
@@ -179,6 +186,7 @@ service cloud.firestore {
         data.ownerUid == get(listingPath).data.ownerUid &&
         data.ownerUid is string && data.ownerUid != request.auth.uid &&
         data.requesterUid == request.auth.uid &&
+        areNotBlocked(data.ownerUid, data.requesterUid) &&
         data.listingTitle is string && data.listingTitle.size() > 0 && data.listingTitle.size() <= 120 &&
         data.ownerName is string && data.ownerName.size() <= 80 &&
         data.requesterName is string && data.requesterName.size() <= 80 &&
@@ -216,6 +224,27 @@ service cloud.firestore {
       allow read, write: if isOwner(uid);
     }
 
+    match /users/{blockerUid}/blockedUsers/{blockedUid} {
+      allow read: if signedIn() && (
+        blockerUid == request.auth.uid ||
+        resource.data.blockedUid == request.auth.uid
+      );
+      allow create: if signedIn() &&
+        blockerUid == request.auth.uid &&
+        blockedUid != request.auth.uid &&
+        request.resource.data.keys().hasOnly(["blockerUid", "blockedUid", "createdAt"]) &&
+        request.resource.data.keys().hasAll(["blockerUid", "blockedUid", "createdAt"]) &&
+        request.resource.data.blockerUid == blockerUid &&
+        request.resource.data.blockedUid == blockedUid &&
+        request.resource.data.createdAt is int;
+      allow update: if false;
+      allow delete: if signedIn() && blockerUid == request.auth.uid;
+    }
+
+    match /{path=**}/blockedUsers/{blockedUid} {
+      allow list: if signedIn() && resource.data.blockedUid == request.auth.uid;
+    }
+
     // Only the explicit discover-card projection is public to signed-in users.
     match /public_profiles/{uid} {
       allow read: if signedIn();
@@ -247,9 +276,14 @@ service cloud.firestore {
       allow list: if signedIn() && request.auth.uid in resource.data.participants;
       allow create: if signedIn() &&
         validChat(chatId, request.resource.data) &&
+        areNotBlocked(
+          request.resource.data.participants[0],
+          request.resource.data.participants[1]
+        ) &&
         mutualLikes(request.resource.data.participants[0], request.resource.data.participants[1]);
       allow update: if signedIn() &&
         request.auth.uid in resource.data.participants &&
+        areNotBlocked(resource.data.participants[0], resource.data.participants[1]) &&
         validChat(chatId, request.resource.data) &&
         request.resource.data.participants == resource.data.participants &&
         request.resource.data.participantInfo == resource.data.participantInfo &&
@@ -281,6 +315,10 @@ service cloud.firestore {
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
         allow create: if signedIn() &&
           request.auth.uid in chatAfterWrite().data.participants &&
+          areNotBlocked(
+            chatAfterWrite().data.participants[0],
+            chatAfterWrite().data.participants[1]
+          ) &&
           request.resource.data.keys().hasOnly(["senderUid", "who", "text", "image", "ts"]) &&
           request.resource.data.keys().hasAll(["senderUid", "who", "text", "ts"]) &&
           request.resource.data.senderUid == request.auth.uid &&
@@ -313,6 +351,7 @@ service cloud.firestore {
       allow create: if signedIn() && validInquiry(inquiryId, request.resource.data);
       allow update: if signedIn() &&
         resource.data.ownerUid == request.auth.uid &&
+        areNotBlocked(resource.data.ownerUid, resource.data.requesterUid) &&
         resource.data.status == "pending" &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "status", "ownerResponse", "updatedAt"
@@ -338,6 +377,10 @@ service cloud.firestore {
 
         allow read: if canReadInquiryMessages();
         allow create: if canReadInquiryMessages() &&
+          areNotBlocked(
+            get(inquiryPath()).data.ownerUid,
+            get(inquiryPath()).data.requesterUid
+          ) &&
           request.resource.data.keys().hasOnly([
             "senderUid", "recipientUid", "text", "createdAt"
           ]) &&

@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
+  collectionGroup,
   collection,
   deleteDoc,
   doc,
@@ -51,6 +52,11 @@ export interface NestMateState {
   stories: HabitStory[];
   upvotedStoryIds: number[];
   isPlus: boolean;
+}
+
+export interface BlockedPerson {
+  uid?: string;
+  name: string;
 }
 
 const DEFAULT_DEMO_STATE: NestMateState = {
@@ -118,6 +124,9 @@ interface NestMateContextValue {
   state: NestMateState;
   allChats: ChatThread[];
   publicUsers: SeedProfile[];
+  blockedUids: string[];
+  blockedByUids: string[];
+  blockedPeople: BlockedPerson[];
   incomingLikeUids: string[];
   cloudSynced: boolean;
   theme: ThemeMode;
@@ -149,8 +158,8 @@ interface NestMateContextValue {
   toggleUpvote: (storyId: number) => void;
   verifyBadge: (badge: keyof BadgesState) => void;
   toggleHidden: () => void;
-  blockUser: (name: string) => void;
-  unblockUser: (name: string) => void;
+  blockUser: (name: string, uid?: string) => Promise<boolean>;
+  unblockUser: (name: string, uid?: string) => Promise<boolean>;
   exportUserData: () => Record<string, unknown>;
   deleteAllUserData: () => Promise<void>;
 }
@@ -218,6 +227,8 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
   const [realtimeChats, setRealtimeChats] = useState<ChatThread[]>([]);
   const [realtimeMessages, setRealtimeMessages] = useState<Record<string, ChatMessage[]>>({});
   const [publicUsers, setPublicUsers] = useState<SeedProfile[]>([]);
+  const [blockedUids, setBlockedUids] = useState<string[]>([]);
+  const [blockedByUids, setBlockedByUids] = useState<string[]>([]);
   const [incomingLikeUids, setIncomingLikeUids] = useState<string[]>([]);
   const [activeChatId, setActiveChatId] = useState<string>("");
   const [cloudSynced, setCloudSynced] = useState(false);
@@ -316,6 +327,8 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       setRealtimeChats([]);
       setRealtimeMessages({});
       setPublicUsers([]);
+      setBlockedUids([]);
+      setBlockedByUids([]);
       setIncomingLikeUids([]);
       setActiveChatId("");
 
@@ -424,6 +437,31 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
     const unsubs: (() => void)[] = [];
 
     try {
+      const unsubBlocked = onSnapshot(
+        collection(db, "users", user.uid, "blockedUsers"),
+        (snap) => setBlockedUids(snap.docs.map((block) => block.id)),
+        (error) => {
+          console.error("Blocked users listener failed", error);
+          showToast("Could not load your blocked users. Check your connection and Firestore access.");
+        }
+      );
+      unsubs.push(unsubBlocked);
+
+      const unsubBlockedBy = onSnapshot(
+        query(collectionGroup(db, "blockedUsers"), where("blockedUid", "==", user.uid)),
+        (snap) => {
+          const uids = snap.docs
+            .map((block) => block.data().blockerUid)
+            .filter((uid): uid is string => typeof uid === "string");
+          setBlockedByUids(Array.from(new Set(uids)));
+        },
+        (error) => {
+          console.error("Incoming blocks listener failed", error);
+          showToast("Could not load safety restrictions. Check your connection and Firestore access.");
+        }
+      );
+      unsubs.push(unsubBlockedBy);
+
       const unsubProfiles = onSnapshot(
         collection(db, "public_profiles"),
         (snap) => {
@@ -666,6 +704,35 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
     return dedupeChats([...hydratedRealtime, ...localChats]);
   }, [realtimeChats, realtimeMessages, state.chats, user]);
 
+  const blockedPeople = useMemo(() => {
+    const namesByUid = new Map<string, string>();
+    publicUsers.forEach((person) => {
+      if (person.uid) namesByUid.set(person.uid, person.name);
+    });
+    allChats.forEach((chat) => {
+      if (chat.peerUid && !namesByUid.has(chat.peerUid)) {
+        namesByUid.set(chat.peerUid, chat.name);
+      }
+    });
+
+    const people: BlockedPerson[] = blockedUids.map((uid) => ({
+      uid,
+      name: namesByUid.get(uid) || "NestMate member",
+    }));
+    state.blocked.forEach((name) => {
+      if (!people.some((person) => person.name === name)) {
+        const matchingUids = Array.from(namesByUid)
+          .filter(([, candidateName]) => candidateName === name)
+          .map(([uid]) => uid);
+        people.push({
+          name,
+          ...(matchingUids.length === 1 ? { uid: matchingUids[0] } : {}),
+        });
+      }
+    });
+    return people;
+  }, [allChats, blockedUids, publicUsers, state.blocked]);
+
   const refreshAuthUser = useCallback(async (): Promise<boolean> => {
     if (!auth?.currentUser) return false;
     await auth.currentUser.reload();
@@ -857,8 +924,12 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
     async (chatId: string, text: string, image?: string, kind: "me" | "sys" = "me"): Promise<boolean> => {
       const target = allChats.find((c) => c.id === chatId);
       if (!target || (!text.trim() && !image)) return false;
-      if (kind !== "sys" && state.blocked.includes(target.name)) {
-        showToast(`Unblock ${target.name} before sending a message.`);
+      const peerIsBlocked =
+        state.blocked.includes(target.name) ||
+        (!!target.peerUid &&
+          (blockedUids.includes(target.peerUid) || blockedByUids.includes(target.peerUid)));
+      if (kind !== "sys" && peerIsBlocked) {
+        showToast(`Messaging with ${target.name} is unavailable because blocking is active.`);
         return false;
       }
 
@@ -883,7 +954,7 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
           await batch.commit();
         } catch (error) {
           console.error("Could not send chat message", error);
-          showToast("Message not sent. Check your connection and try again.");
+          showToast("Message not sent. Check your connection, chat access, and block status.");
           return false;
         }
         return true;
@@ -921,7 +992,7 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       }, 900);
       return true;
     },
-    [allChats, scheduleTimeout, showToast, state.blocked, user]
+    [allChats, blockedByUids, blockedUids, scheduleTimeout, showToast, state.blocked, user]
   );
 
   const advanceLadder = useCallback(
@@ -1193,22 +1264,68 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
   }, [showToast]);
 
   const blockUser = useCallback(
-    (name: string) => {
+    async (name: string, uid?: string): Promise<boolean> => {
+      if (user) {
+        if (!db) {
+          showToast("Blocking is unavailable until your account reconnects to Firestore.");
+          return false;
+        }
+        if (!uid || uid === user.uid) {
+          showToast("Could not identify that member’s account. Open their profile or chat and try again.");
+          return false;
+        }
+        const blockRef = doc(db, "users", user.uid, "blockedUsers", uid);
+        try {
+          await runTransaction(db, async (transaction) => {
+            const existing = await transaction.get(blockRef);
+            if (!existing.exists()) {
+              transaction.set(blockRef, {
+                blockerUid: user.uid,
+                blockedUid: uid,
+                createdAt: Date.now(),
+              });
+            }
+          });
+          setBlockedUids((current) => current.includes(uid) ? current : [...current, uid]);
+        } catch (error) {
+          console.error("Could not block member", error);
+          showToast("Could not block this member. Check your connection and Firestore rules.");
+          return false;
+        }
+      }
+
       setState((prev) => ({
         ...prev,
         blocked: prev.blocked.includes(name) ? prev.blocked : [...prev.blocked, name],
       }));
-      showToast(`${name} blocked. They can’t see or message you.`);
+      showToast(`${name} blocked. Neither of you can send messages.`);
+      return true;
     },
-    [showToast]
+    [showToast, user]
   );
 
   const unblockUser = useCallback(
-    (name: string) => {
+    async (name: string, uid?: string): Promise<boolean> => {
+      if (user && !db) {
+        showToast("Unblocking is unavailable until your account reconnects to Firestore.");
+        return false;
+      }
+      if (user && db && uid) {
+        try {
+          const blockRef = doc(db, "users", user.uid, "blockedUsers", uid);
+          if ((await getDoc(blockRef)).exists()) await deleteDoc(blockRef);
+          setBlockedUids((current) => current.filter((blockedUid) => blockedUid !== uid));
+        } catch (error) {
+          console.error("Could not unblock member", error);
+          showToast("Could not unblock this member. Check your connection and Firestore rules.");
+          return false;
+        }
+      }
       setState((prev) => ({ ...prev, blocked: prev.blocked.filter((n) => n !== name) }));
       showToast(`${name} unblocked.`);
+      return true;
     },
-    [showToast]
+    [showToast, user]
   );
 
   const exportUserData = useCallback(() => {
@@ -1259,6 +1376,9 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       state,
       allChats,
       publicUsers,
+      blockedUids,
+      blockedByUids,
+      blockedPeople,
       incomingLikeUids,
       cloudSynced,
       theme,
@@ -1303,6 +1423,9 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       state,
       allChats,
       publicUsers,
+      blockedUids,
+      blockedByUids,
+      blockedPeople,
       incomingLikeUids,
       cloudSynced,
       theme,

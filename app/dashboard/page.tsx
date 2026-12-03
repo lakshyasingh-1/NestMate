@@ -28,6 +28,8 @@ export default function DashboardPage() {
     state,
     allChats,
     publicUsers,
+    blockedUids,
+    blockedByUids,
     cloudSynced,
     toggleHidden,
     restartTour,
@@ -37,9 +39,18 @@ export default function DashboardPage() {
 
   const completion = useMemo(() => getProfileCompletion(state.profile), [state.profile]);
   const criteria = useMemo(() => profileToMatcherCriteria(state.profile), [state.profile]);
+  const visiblePublicUsers = useMemo(
+    () =>
+      publicUsers.filter(
+        (person) =>
+          !person.uid ||
+          (!blockedUids.includes(person.uid) && !blockedByUids.includes(person.uid))
+      ),
+    [blockedByUids, blockedUids, publicUsers]
+  );
   const { shown, out } = useMemo(
-    () => evaluateMatches(criteria, state.blocked, publicUsers),
-    [criteria, state.blocked, publicUsers]
+    () => evaluateMatches(criteria, state.blocked, visiblePublicUsers),
+    [criteria, state.blocked, visiblePublicUsers]
   );
   const realMatches = shown.filter((match) => match.o.isRealUser);
   const realFiltered = out.filter((entry) => entry.profile.isRealUser);

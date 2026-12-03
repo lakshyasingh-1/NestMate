@@ -51,8 +51,12 @@ function ChatsContent() {
     user,
     state,
     allChats,
+    blockedUids,
+    blockedByUids,
     setActiveChatId,
     sendMessage,
+    blockUser,
+    unblockUser,
     advanceLadder,
     requestPhotos,
     updateHouseRules,
@@ -97,9 +101,15 @@ function ChatsContent() {
     setActiveChatId(authReady ? currentChat?.id || "" : "");
   }, [authReady, currentChat?.id, setActiveChatId]);
   useEffect(() => () => setActiveChatId(""), [setActiveChatId]);
-  const currentChatBlocked = Boolean(
-    currentChat && state.blocked.includes(currentChat.name)
+  const currentChatBlockedByMe = Boolean(
+    currentChat &&
+      (state.blocked.includes(currentChat.name) ||
+        (!!currentChat.peerUid && blockedUids.includes(currentChat.peerUid)))
   );
+  const currentChatBlockedByOther = Boolean(
+    currentChat?.peerUid && blockedByUids.includes(currentChat.peerUid)
+  );
+  const currentChatBlocked = currentChatBlockedByMe || currentChatBlockedByOther;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -434,6 +444,17 @@ function ChatsContent() {
                     <button
                       type="button"
                       className="btn ghost small"
+                      onClick={() =>
+                        void (currentChatBlockedByMe
+                          ? unblockUser(currentChat.name, currentChat.peerUid)
+                          : blockUser(currentChat.name, currentChat.peerUid))
+                      }
+                    >
+                      {currentChatBlockedByMe ? "Unblock" : "Block"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost small"
                       disabled={currentChatBlocked}
                       onClick={() => setSubView("rules")}
                     >
@@ -586,7 +607,9 @@ function ChatsContent() {
                 {/* Icebreaker Chips & Input */}
                 {currentChatBlocked ? (
                   <p className="banner sm" role="status" style={{ margin: 12 }}>
-                    You blocked {currentChat.name}. This conversation is read-only; unblock them from Safety controls to resume.
+                    {currentChatBlockedByMe
+                      ? `You blocked ${currentChat.name}.`
+                      : `${currentChat.name} blocked you.`} This conversation is read-only. Use Unblock to resume if you blocked them.
                   </p>
                 ) : (
                   <div style={{ padding: "10px 18px 16px", borderTop: "1px solid var(--line)" }}>
