@@ -102,6 +102,8 @@ export interface ChatMessage {
   ts: number;
 }
 
+export const VIDEO_CALL_INVITE_PREFIX = "__nestmate_video_call__:";
+
 export interface HouseRules {
   clean: string;
   guests: string;

@@ -10,6 +10,7 @@ import {
   HOUSE_RULE_FIELDS,
   LADDER_STEPS,
   LADDER_TIPS,
+  VIDEO_CALL_INVITE_PREFIX,
 } from "@/lib/nestmate-data";
 import { useNestMate } from "@/lib/store";
 
@@ -36,12 +37,18 @@ function wrapCanvasText(
   ctx.fillText(line, x, curY);
 }
 
+function getVideoCallRoom(text: string) {
+  const match = /^__nestmate_video_call__:(nm-[a-f0-9]{32})$/i.exec(text);
+  return match?.[1] || null;
+}
+
 function ChatsContent() {
   const searchParams = useSearchParams();
   const initialId = searchParams.get("id");
 
   const {
     authReady,
+    user,
     state,
     allChats,
     setActiveChatId,
@@ -61,6 +68,7 @@ function ChatsContent() {
   const [subView, setSubView] = useState<"chat" | "rules">("chat");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [startingCall, setStartingCall] = useState(false);
   const [rulesImgUrl, setRulesImgUrl] = useState<string | null>(null);
 
   // Video call state
@@ -135,7 +143,7 @@ function ChatsContent() {
     e.target.value = "";
   };
 
-  const startVideoCall = () => {
+  const startVideoCall = async () => {
     if (!currentChat) return;
     if (currentChatBlocked) {
       showToast(`Unblock ${currentChat.name} before starting a call.`);
@@ -145,16 +153,39 @@ function ChatsContent() {
       showToast("Unlock “Video call” in the Compatibility Ladder first.");
       return;
     }
-    const room =
-      currentChat.room ||
-      "NestMate" +
-        Array.from(crypto.getRandomValues(new Uint8Array(8)))
-          .map((x) => x.toString(36))
-          .join("");
-    setCallState({ active: true, ringing: true, room, startedAt: Date.now() });
-    callTimer.current = setTimeout(() => {
-      setCallState((prev) => (prev ? { ...prev, ringing: false, startedAt: Date.now() } : null));
-    }, 1800);
+    if (startingCall) return;
+
+    setStartingCall(true);
+    try {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      const room = `nm-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+      const sent = await sendMessage(
+        currentChat.id,
+        `${VIDEO_CALL_INVITE_PREFIX}${room}`,
+        undefined,
+        "sys"
+      );
+      if (!sent) return;
+
+      setCallState({ active: true, ringing: true, room, startedAt: Date.now() });
+      callTimer.current = setTimeout(() => {
+        setCallState((prev) => (prev ? { ...prev, ringing: false, startedAt: Date.now() } : null));
+      }, 1800);
+    } catch (error) {
+      console.error("Could not start video call", error);
+      showToast("Could not start the video call. Try again.");
+    } finally {
+      setStartingCall(false);
+    }
+  };
+
+  const joinVideoCall = (room: string) => {
+    if (!currentChat || currentChatBlocked) return;
+    if (currentChat.step < 1) {
+      showToast("Unlock “Video call” in the Compatibility Ladder first.");
+      return;
+    }
+    setCallState({ active: true, ringing: false, room, startedAt: Date.now() });
   };
 
   const endVideoCall = () => {
@@ -215,7 +246,7 @@ function ChatsContent() {
   };
 
   const jitsiUrl = callState
-    ? `https://meet.jit.si/${callState.room}#config.prejoinConfig.enabled=false&config.disableDeepLinking=true&userInfo.displayName=%22NestMate%20user%22`
+    ? `https://meet.jit.si/${callState.room}#config.prejoinConfig.enabled=false&config.disableDeepLinking=true&userInfo.displayName=${encodeURIComponent(state.profile.name || "NestMate user")}`
     : "";
 
   if (!authReady) {
@@ -411,10 +442,10 @@ function ChatsContent() {
                     <button
                       type="button"
                       className="btn small"
-                      disabled={currentChatBlocked}
-                      onClick={startVideoCall}
+                      disabled={currentChatBlocked || startingCall}
+                      onClick={() => void startVideoCall()}
                     >
-                      Video call
+                      {startingCall ? "Sending invite…" : "Video call"}
                     </button>
                   </div>
                 </div>
@@ -526,7 +557,27 @@ function ChatsContent() {
                           style={{ maxWidth: 240, borderRadius: 10, display: "block", marginBottom: 4 }}
                         />
                       )}
-                      {msg.text}
+                      {(() => {
+                        const room = msg.who === "sys" ? getVideoCallRoom(msg.text) : null;
+                        if (!room) return msg.text;
+                        return (
+                          <div>
+                            <span>
+                              {msg.senderUid === user?.uid
+                                ? "Video call invitation sent."
+                                : `${currentChat.name} invited you to a video call.`}
+                            </span>{" "}
+                            <button
+                              type="button"
+                              className="btn small"
+                              disabled={currentChatBlocked}
+                              onClick={() => joinVideoCall(room)}
+                            >
+                              Join video call
+                            </button>
+                          </div>
+                        );
+                      })()}
                     </div>
                   ))}
                   <div ref={messagesEndRef} />
@@ -786,8 +837,15 @@ function ChatsContent() {
               />
               <div
                 className="row between"
-                style={{ padding: "12px 18px", background: "var(--surface)", borderTop: "1px solid var(--line)" }}
+                style={{
+                  padding: "12px 18px",
+                  background: "var(--surface)",
+                  borderTop: "1px solid var(--line)",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
               >
+                <span className="dim sm">Call hosted by Jitsi Meet. Allow camera and microphone when prompted.</span>
                 <a
                   className="btn ghost small"
                   href={jitsiUrl}

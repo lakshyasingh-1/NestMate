@@ -30,6 +30,7 @@ import {
   SEED_LISTINGS,
   SEED_STORIES,
   type SeedProfile,
+  VIDEO_CALL_INVITE_PREFIX,
   userProfileToSeedProfile,
   type UserProfile,
 } from "@/lib/nestmate-data";
@@ -865,6 +866,9 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
         const ts = Date.now();
         const batch = writeBatch(db);
         const messageRef = doc(collection(db, "chats", chatId, "messages"));
+        const previewText = text.startsWith(VIDEO_CALL_INVITE_PREFIX)
+          ? "Video call invitation"
+          : text || "Shared a photo";
         batch.set(messageRef, {
           who: kind,
           senderUid: user.uid,
@@ -873,7 +877,7 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
           ts,
         });
         batch.update(doc(db, "chats", chatId), {
-          lastMessage: text || "Shared a photo",
+          lastMessage: previewText,
         });
         try {
           await batch.commit();
