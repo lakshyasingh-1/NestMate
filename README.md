@@ -24,6 +24,7 @@ Phir browser me http://localhost:3000 kholo.
 GitHub repo ko Vercel se jodo (Import Project). Environment variables Vercel settings me daalo.
 
 ## Production limitations
+- Use Node.js **24.x** for Vercel deployments; Firebase Admin's auth dependencies require a Node runtime that supports loading their ESM dependency from CommonJS.
 - Real-user matching, chat, block/unblock enforcement, listings, and viewing requests require Firestore to be enabled and the current `firestore.rules` to be published.
 - Embedded Zoom calls require Zoom Server-to-Server OAuth and Meeting SDK credentials in server-only environment variables. Configure `ZOOM_S2S_ACCOUNT_ID`, `ZOOM_S2S_CLIENT_ID`, `ZOOM_S2S_CLIENT_SECRET`, `ZOOM_HOST_USER_ID`, `ZOOM_MEETING_SDK_CLIENT_ID`, and `ZOOM_MEETING_SDK_CLIENT_SECRET` in `.env.local` and Vercel. Never expose or paste the secrets into chat.
 - Viewing requests are private to the room owner and seeker; rent/deposit payment happens outside NestMate.
