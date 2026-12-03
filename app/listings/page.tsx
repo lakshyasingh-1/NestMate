@@ -46,6 +46,7 @@ function ListingsContent() {
   );
   const [detailListing, setDetailListing] = useState<RoomListing | null>(null);
   const [plusModalOpen, setPlusModalOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [cloudListings, setCloudListings] = useState<RoomListing[]>([]);
   const [sentInquiries, setSentInquiries] = useState<ListingInquiry[]>([]);
   const [receivedInquiries, setReceivedInquiries] = useState<ListingInquiry[]>([]);
@@ -120,7 +121,10 @@ function ListingsContent() {
         });
         setCloudListings(listings);
       },
-      () => showToast("Could not load shared rooms. Check the Firestore listing rules.")
+      (error) => {
+        console.error("Could not load shared rooms", error);
+        showToast(`Could not load shared rooms (${error.code}). Check Firestore access and rules.`);
+      }
     );
   }, [showToast, user?.uid]);
 
@@ -225,6 +229,8 @@ function ListingsContent() {
 
   const publishBlockers = [
     Number(form.rent) < 2000 ? "rent of ₹2,000 or more" : "",
+    Number(form.rent) > 10000000 ? "rent no higher than ₹1 crore" : "",
+    Number(form.dep) > 10000000 ? "deposit no higher than ₹1 crore" : "",
     !form.loc ? "an area" : "",
     !form.from ? "an availability date" : "",
     form.photos.length === 0 ? "at least one photo" : "",
@@ -265,7 +271,7 @@ function ListingsContent() {
     const newListing = {
       id: listingRef.id,
       ownerUid: user.uid,
-      ownerName: state.profile.name || user.displayName || "Room owner",
+      ownerName: (state.profile.name || user.displayName || "Room owner").slice(0, 80),
       createdAt: Date.now(),
       city: form.city,
       loc: form.loc,
@@ -280,20 +286,24 @@ function ListingsContent() {
       photos: form.photos,
       until: formatDateLabel(untilDate.toISOString()),
     };
+    setPublishing(true);
     try {
       await setDoc(listingRef, newListing);
     } catch (error) {
       console.error("Could not publish room listing", error);
-      const code = error instanceof Error && "code" in error ? error.code : "";
+      const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
       showToast(
         code === "permission-denied"
           ? "Firestore denied publishing. Publish the latest firestore.rules and try again."
-          : "Could not publish the room. Check Firebase setup and your connection, then try again."
+          : `Could not publish the room (${code}). Check Firebase setup and try again.`
       );
       return;
+    } finally {
+      setPublishing(false);
     }
     setCityFilter(form.city);
     setTab("browse");
+    showToast("Room published and saved to shared listings.");
     setForm((prev) => ({
       ...prev,
       rent: "",
@@ -669,6 +679,7 @@ function ListingsContent() {
                 <input
                   type="number"
                   min={2000}
+                  max={10000000}
                   value={form.rent}
                   placeholder="e.g. 8000"
                   onChange={(e) => setForm((p) => ({ ...p, rent: e.target.value }))}
@@ -678,6 +689,8 @@ function ListingsContent() {
                 <label className="f">Deposit (₹)</label>
                 <input
                   type="number"
+                  min={0}
+                  max={10000000}
                   value={form.dep}
                   placeholder="e.g. 16000"
                   onChange={(e) => setForm((p) => ({ ...p, dep: e.target.value }))}
@@ -812,10 +825,10 @@ function ListingsContent() {
               type="button"
               className="btn full"
               style={{ marginTop: 20 }}
-              disabled={!canPublish}
+              disabled={!canPublish || publishing}
               onClick={() => void publishListing()}
             >
-              Publish room
+              {publishing ? "Publishing…" : "Publish room"}
             </button>
             {!canPublish && (
               <p className="dim sm" style={{ marginTop: 8 }}>

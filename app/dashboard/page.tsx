@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { collection, onSnapshot } from "firebase/firestore";
 import CompatibilityRings from "@/components/ui/CompatibilityRings";
 import { ChatIcon, CompassIcon, SparkleIcon } from "@/components/ui/Icons";
 import LampIcon from "@/components/ui/LampIcon";
 import VerificationBadge from "@/components/ui/VerificationBadge";
+import { db } from "@/lib/firebase";
 import {
   BADGE_DEFS,
   DEALBREAKER_LABELS,
@@ -15,6 +17,7 @@ import {
   getProfileCompletion,
   LADDER_STEPS,
   profileToMatcherCriteria,
+  type RoomListing,
 } from "@/lib/nestmate-data";
 import { useNestMate } from "@/lib/store";
 
@@ -29,6 +32,8 @@ export default function DashboardPage() {
     toggleHidden,
     restartTour,
   } = useNestMate();
+  const [liveListings, setLiveListings] = useState<RoomListing[]>([]);
+  const [listingsLoadError, setListingsLoadError] = useState(false);
 
   const completion = useMemo(() => getProfileCompletion(state.profile), [state.profile]);
   const criteria = useMemo(() => profileToMatcherCriteria(state.profile), [state.profile]);
@@ -36,26 +41,101 @@ export default function DashboardPage() {
     () => evaluateMatches(criteria, state.blocked, publicUsers),
     [criteria, state.blocked, publicUsers]
   );
+  const realMatches = shown.filter((match) => match.o.isRealUser);
+  const realFiltered = out.filter((entry) => entry.profile.isRealUser);
 
   const badgeCount = Object.values(state.badges).filter(Boolean).length;
-  const topMatches = shown.slice(0, 3);
-  const cityListings = state.listings.filter(
-    (l) => !state.profile.city || l.city === state.profile.city
+  const topMatches = realMatches.slice(0, 3);
+
+  useEffect(() => {
+    if (!db || !user) {
+      setLiveListings([]);
+      setListingsLoadError(false);
+      return;
+    }
+
+    return onSnapshot(
+      collection(db, "listings"),
+      (snapshot) => {
+        const listings = snapshot.docs.flatMap((listingDoc) => {
+          const data = listingDoc.data();
+          if (
+            typeof data.ownerUid !== "string" ||
+            typeof data.city !== "string" ||
+            typeof data.loc !== "string" ||
+            typeof data.title !== "string" ||
+            typeof data.rent !== "number"
+          ) {
+            return [];
+          }
+          return [{
+            ...data,
+            id: listingDoc.id,
+            fit: 0,
+            fr: "",
+            mine: data.ownerUid === user.uid,
+          } as RoomListing];
+        });
+        setLiveListings(listings);
+        setListingsLoadError(false);
+      },
+      (error) => {
+        console.error("Could not load dashboard room recommendations", error);
+        setListingsLoadError(true);
+      }
+    );
+  }, [user]);
+
+  const recommendedRooms = useMemo(
+    () =>
+      liveListings
+        .filter((listing) =>
+          listing.ownerUid !== user?.uid &&
+          (state.profile.city === "Any city" || listing.city === state.profile.city) &&
+          listing.rent >= state.profile.b[0] &&
+          listing.rent <= state.profile.b[1]
+        )
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, 2),
+    [liveListings, state.profile.b, state.profile.city, user?.uid]
   );
-  const topStory = [...state.stories].sort((a, b) => b.v - a.v)[0];
+  const gettingStarted = [
+    {
+      label: state.onboarded ? "Profile ready for matching" : "Complete your flatmate profile",
+      done: state.onboarded,
+      href: state.onboarded ? "/profile" : "/onboarding",
+      action: state.onboarded ? "Review" : "Finish profile",
+    },
+    {
+      label: realMatches.length
+        ? `${realMatches.length} real flatmate match${realMatches.length === 1 ? "" : "es"}`
+        : "Discover real flatmates",
+      done: realMatches.length > 0,
+      href: "/discover",
+      action: "Explore",
+    },
+    {
+      label: recommendedRooms.length
+        ? `${recommendedRooms.length} room recommendation${recommendedRooms.length === 1 ? "" : "s"}`
+        : "Find a room in your city and budget",
+      done: recommendedRooms.length > 0,
+      href: "/listings",
+      action: "Browse rooms",
+    },
+  ];
 
   const chartBuckets = useMemo(() => {
-    const great = shown.filter((m) => m.score >= 85).length;
-    const good = shown.filter((m) => m.score >= 70 && m.score < 85).length;
-    const moderate = shown.filter((m) => m.score < 70).length;
-    const maxCount = Math.max(1, great, good, moderate, out.length);
+    const great = realMatches.filter((m) => m.score >= 85).length;
+    const good = realMatches.filter((m) => m.score >= 70 && m.score < 85).length;
+    const moderate = realMatches.filter((m) => m.score < 70).length;
+    const maxCount = Math.max(1, great, good, moderate, realFiltered.length);
     return [
       { label: "85+ Great fit", count: great, color: "var(--match)" },
       { label: "70–84 Good fit", count: good, color: "var(--lamp)" },
       { label: "<70 Friction", count: moderate, color: "var(--friction)" },
-      { label: "Filtered out", count: out.length, color: "var(--dim)" },
+      { label: "Filtered out", count: realFiltered.length, color: "var(--dim)" },
     ].map((b) => ({ ...b, pct: Math.round((b.count / maxCount) * 100) }));
-  }, [out.length, shown]);
+  }, [realFiltered.length, realMatches]);
 
   return (
     <main className="page-shell">
@@ -99,7 +179,7 @@ export default function DashboardPage() {
             )}
             <Link className="btn ghost" href="/discover">
               <CompassIcon size={15} />
-              Open Discover ({shown.length})
+              Open Discover ({realMatches.length})
             </Link>
           </div>
         </div>
@@ -209,20 +289,23 @@ export default function DashboardPage() {
           <section className="card lg">
             <div className="row between" style={{ marginBottom: 14 }}>
               <div>
-                <h2>Top matches in {state.profile.city}</h2>
-                <p className="dim sm">Ranked by your lifestyle fingerprint</p>
+                <h2>Recommended flatmates</h2>
+                <p className="dim sm">Real member profiles matched to your preferences</p>
               </div>
               <Link className="btn ghost small" href="/discover">
-                See all {shown.length}
+                See all {realMatches.length}
               </Link>
             </div>
 
             {topMatches.length === 0 ? (
               <div className="card" style={{ background: "var(--surface-2)" }}>
-                <b>No matches under current filters</b>
+                <b>No real flatmate recommendations yet</b>
                 <p className="dim sm" style={{ marginTop: 6 }}>
-                  Try relaxing a dealbreaker or changing city on Discover.
+                  Ask a friend to finish onboarding, or broaden your city and preferences in Discover. Demo profiles are not shown here.
                 </p>
+                <Link className="btn subtle small" href="/discover" style={{ marginTop: 10 }}>
+                  Review preferences
+                </Link>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -355,13 +438,26 @@ export default function DashboardPage() {
         <div className="grid g2" style={{ marginTop: 24 }}>
           <section className="card">
             <div className="row between" style={{ marginBottom: 12 }}>
-              <h3>Rooms in {state.profile.city}</h3>
+              <h3>Recommended rooms</h3>
               <Link className="sm" href="/listings">
-                Browse all ({state.listings.length}) →
+                Browse listings →
               </Link>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {(cityListings.length ? cityListings : state.listings).slice(0, 2).map((l) => (
+            {listingsLoadError ? (
+              <p className="dim sm">Could not load live rooms. Check Firestore access and rules.</p>
+            ) : recommendedRooms.length === 0 ? (
+              <div className="card" style={{ background: "var(--surface-2)" }}>
+                <b>No real room listings match yet</b>
+                <p className="dim sm" style={{ marginTop: 6 }}>
+                  Rooms from other members appear here when available in your city and budget.
+                </p>
+                <Link className="btn subtle small" href="/listings" style={{ marginTop: 10 }}>
+                  Browse or post a room
+                </Link>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {recommendedRooms.map((l) => (
                 <Link
                   key={l.id}
                   href={`/listings?city=${encodeURIComponent(l.city)}`}
@@ -382,34 +478,44 @@ export default function DashboardPage() {
                         {l.title} · {l.loc}, {l.city}
                       </div>
                     </div>
-                    <CompatibilityRings score={l.fit} width={44} showScore />
+                    <span className="tag">{l.ownerName || "Room owner"}</span>
                   </div>
                 </Link>
               ))}
-            </div>
+              </div>
+            )}
           </section>
 
           <section className="card">
             <div className="row between" style={{ marginBottom: 12 }}>
-              <h3>Trending on Habit Wall</h3>
-              <Link className="sm" href="/wall">
-                Read all stories →
-              </Link>
+              <h3>Get started</h3>
+              <span className="dim sm">Your next steps</span>
             </div>
-            {topStory && (
-              <div className="card" style={{ background: "var(--surface-2)", padding: 16 }}>
-                <span className="tag">{topStory.c}</span>
-                <p style={{ fontFamily: "var(--f-head)", fontSize: 18, marginTop: 10 }}>
-                  “{topStory.t}”
-                </p>
-                <div className="row between" style={{ marginTop: 12 }}>
-                  <span className="num dim sm">▲ {topStory.v} upvotes</span>
-                  <Link className="btn subtle small" href="/wall">
-                    Add to dealbreakers
-                  </Link>
-                </div>
-              </div>
-            )}
+            <div style={{ display: "grid", gap: 10 }}>
+              {gettingStarted.map((step) => (
+                <Link
+                  key={step.label}
+                  href={step.href}
+                  className="card clickable"
+                  style={{
+                    background: "var(--surface-2)",
+                    textDecoration: "none",
+                    color: "inherit",
+                    padding: 14,
+                  }}
+                >
+                  <div className="row between" style={{ gap: 10 }}>
+                    <div>
+                      <b>{step.label}</b>
+                      <div className="dim sm" style={{ marginTop: 3 }}>
+                        {step.done ? "Based on your live profile and community data." : "Real member data only; no sample recommendations."}
+                      </div>
+                    </div>
+                    <span className="tag">{step.action}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </section>
         </div>
       </div>
