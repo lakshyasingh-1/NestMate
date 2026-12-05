@@ -80,62 +80,47 @@ cp .env.example .env.local
 npm install
 npm run dev
 ```
+Phir browser me http://localhost:3000 kholo.
 
-Open [http://localhost:3000](http://localhost:3000).
+## Keys
+`.env.example` ko `.env.local` naam se copy karo aur apni keys bharo. `.env.local` kabhi GitHub par mat daalo.
 
-### Firebase setup for real-member features
+## Online karna
+GitHub repo ko Vercel se jodo (Import Project). Environment variables Vercel settings me daalo.
 
-1. Create a Firebase project and register a Web app.
-2. Add these values from Firebase Project settings to `.env.local` and Vercel:
-   - `NEXT_PUBLIC_FIREBASE_API_KEY`
-   - `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
-   - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
-   - `NEXT_PUBLIC_FIREBASE_APP_ID`
-3. In Firebase Authentication, enable **Email/Password** and add your local and deployed domains under authorized domains.
-4. Create the default Firestore database and publish `firestore.rules`:
+## Production limitations
+- Vercel deployments are pinned to Node.js **24.x** for the server-side Firebase dependencies.
+- Real-user matching, chat, block/unblock enforcement, listings, and viewing requests require Firestore to be enabled and the current `firestore.rules` to be published.
+- Embedded Zoom calls require Zoom Server-to-Server OAuth and Meeting SDK credentials in server-only environment variables. Configure `ZOOM_S2S_ACCOUNT_ID`, `ZOOM_S2S_CLIENT_ID`, `ZOOM_S2S_CLIENT_SECRET`, `ZOOM_HOST_USER_ID`, `ZOOM_MEETING_SDK_CLIENT_ID`, and `ZOOM_MEETING_SDK_CLIENT_SECRET` in `.env.local` and Vercel. Never expose or paste the secrets into chat.
+- Viewing requests are private to the room owner and seeker; rent/deposit payment happens outside NestMate.
+- Listing verification and payment processing are not integrated. Do not treat listing badges or demo checkout as independent verification or a real payment.
+- `public/prototype/` is sample-only and is separate from the Next.js website.
 
-   ```bash
-   firebase deploy --only firestore:rules
-   ```
+### Zoom credentials
+In Zoom App Marketplace, create a **Server-to-Server OAuth** app with meeting create/read permissions and a **Meeting SDK** app. Activate each app and copy its credentials into the matching server-only variables listed above. `ZOOM_HOST_USER_ID` should identify the Zoom user who hosts meetings (the default `me` uses the authenticated Server-to-Server OAuth user). Add the same variables to Vercel's server environment and redeploy. Calls cannot start until Zoom credentials and the required app permissions are configured.
 
-5. Enable the Firebase email verification template. The normal signup/account flow uses Firebase email links; it does not need Resend or a Firebase Admin private key.
+## Website aur login (Firebase, email + password)
+Website light theme me hai. Login Firebase se hota hai (sirf email, phone nahi).
+1. console.firebase.google.com par project banao ("Add project").
+2. Project settings > "Your apps" > Web (`</>`) app jodo. Jo config dikhe usse `.env.local` me daalo (`NEXT_PUBLIC_FIREBASE_*`, `.env.example` dekho).
+3. Authentication > Get started > Sign-in method > **Email/Password** ko Enable karo.
+4. Authentication > Settings > Authorized domains me `localhost` pehle se hota hai. Vercel par daalne ke baad uska domain bhi jodo.
+5. Account state cloud par sync, real-user matching/chat, block/unblock enforcement, shared room listings aur viewing requests chalu karne ke liye Firebase Console > **Firestore Database** me default database create karo aur latest `firestore.rules` ko Firestore Rules tab me publish karo. Blocking is enforced by Firebase for both chat messages and listing-request conversations. Firebase web config present hone par Firestore automatically enable hota hai; local demo ke liye `.env.local` mein `NEXT_PUBLIC_FIRESTORE_ENABLED=false` set karke disable kar sakte ho. Viewing request messages sirf requester aur room owner ko dikhte hain.
+6. Firebase email verification link setup ke liye neeche ke steps follow karo.
+7. `npm install`, phir `npm run dev`, phir http://localhost:3000 kholo.
 
-If Firestore reports a missing index, create it using the link in the error. The `blockedUsers` collection-group index is also recorded in `firestore.indexes.json`; before deploying that file with the Firebase CLI, include any other indexes already used by the project.
+### Account email verification link (Firebase)
+Signup aur account page Firebase Authentication ka built-in email verification link use karte hain. Is flow ke liye Resend, Supabase OTP table, ya Firebase Admin private key ki zaroorat nahi hai.
+1. Firebase Console > Authentication > Sign-in method me **Email/Password** enable karo.
+2. Authentication > Templates me **Email address verification** template enabled rakho.
+3. Authentication > Settings > Authorized domains me `localhost`, `127.0.0.1`, aur deployed website ka domain add karo.
+4. Link na aaye to Inbox ke saath Spam/Promotions bhi check karo. Account page par resend karne par Firebase error code aur uske mutabik setup hint dikhega. `auth/too-many-requests` aaye to kuch minute wait karo.
 
-For a local demo without Firestore, set `NEXT_PUBLIC_FIRESTORE_ENABLED=false`. Production enables Firestore when the Firebase web configuration is present.
+### Firebase emulator checks
 
-### Optional Zoom setup
+The multi-account isolation and live-chat integration check uses only local Auth and Firestore emulators (project `demo-nestmate`, not your configured Firebase project). Install Java and the Firebase CLI, then run `npm run test:firebase-emulator`.
 
-Create a Server-to-Server OAuth app and a Meeting SDK app in Zoom App Marketplace. Add these credentials as **server-only** environment variables in `.env.local` and Vercel, then redeploy:
+`.env.example` ke Resend/Firebase Admin values optional OTP API ke liye hain; current signup/account link flow unka use nahi karta.
 
-- `ZOOM_S2S_ACCOUNT_ID`
-- `ZOOM_S2S_CLIENT_ID`
-- `ZOOM_S2S_CLIENT_SECRET`
-- `ZOOM_HOST_USER_ID` (defaults to `me`)
-- `ZOOM_MEETING_SDK_CLIENT_ID`
-- `ZOOM_MEETING_SDK_CLIENT_SECRET`
-
-Never expose Zoom secrets with a `NEXT_PUBLIC_` prefix or commit them to source control.
-
-## Deployment
-
-Connect the repository to Vercel, add the required Firebase variables, and deploy. Publish the current Firestore rules to the same Firebase project. Add Zoom variables only if embedded video calls should be enabled.
-
-## Validation
-
-```bash
-npm run build
-npm run test:firebase-emulator
-```
-
-The Firebase emulator test uses the local Auth and Firestore emulators with the demo project `demo-nestmate`; it does not access your production Firebase project. The test requires Java and the Firebase CLI.
-
-## Project map
-
-- `app/` — website routes and page experiences
-- `components/` — shared navigation and UI components
-- `lib/store.tsx` — app state, Firebase chat and account workflows
-- `lib/nestmate-data.ts` — shared data types, demo data and compatibility helpers
-- `firestore.rules` — Firestore access and validation rules
-- `public/prototype/` — separate interactive prototype
-- `.env.example` — environment-variable names; never commit `.env.local`
+Pages: `/` (website), `/signup`, `/login`, `/forgot-password`, `/account`. App demo `/prototype/index.html` par hai (abhi sample data).
+Supabase database abhi Firebase login se jura nahi hai. Wo agla kaam hai.
