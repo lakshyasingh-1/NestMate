@@ -100,6 +100,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 5. Enable the Firebase email verification template. The normal signup/account flow uses Firebase email links; it does not need Resend or a Firebase Admin private key.
 
+If Firestore reports a missing index, create it using the link in the error. The `blockedUsers` collection-group index is also recorded in `firestore.indexes.json`; before deploying that file with the Firebase CLI, include any other indexes already used by the project.
+
 For a local demo without Firestore, set `NEXT_PUBLIC_FIRESTORE_ENABLED=false`. Production enables Firestore when the Firebase web configuration is present.
 
 ### Optional Zoom setup

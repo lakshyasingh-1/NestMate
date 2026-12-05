@@ -1,4 +1,22 @@
 
+@font-face {
+  font-family: "Karla";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/karla-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Karla";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/karla-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root,
 [data-theme="light"] {
   --bg: #F7F4FF;
@@ -19,7 +37,7 @@
   --overlay-pill: rgba(247, 244, 255, 0.9);
   --shadow: rgba(48, 40, 71, 0.14);
   --f-head: "Bricolage Grotesque", "Noto Sans Devanagari", system-ui, sans-serif;
-  --f-body: "Instrument Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --f-body: "Karla", "Noto Sans Devanagari", system-ui, sans-serif;
   --f-num: "JetBrains Mono", ui-monospace, monospace;
   color-scheme: light;
 }
@@ -659,6 +677,121 @@ input[type="range"] {
   align-items: center;
 }
 
+.home-proof {
+  margin-top: 20px;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.home-preview-title {
+  font: 600 18px/1.2 var(--f-head);
+}
+
+.home-preview-note {
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.home-surfaces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  margin-top: 24px;
+}
+
+.home-surface {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 18px 0 22px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.home-surface:hover .home-surface-title {
+  color: var(--lamp-ink);
+}
+
+.home-surface-title {
+  font: 600 20px/1.2 var(--f-head);
+  transition: color 0.15s;
+}
+
+.home-surface-description {
+  max-width: 56ch;
+  color: var(--dim);
+  font-size: 15px;
+}
+
+.home-surface-state {
+  color: var(--lamp-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-steps li {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.home-step-index {
+  display: block;
+  margin-bottom: 14px;
+  color: var(--lamp-ink);
+  font: 500 13px var(--f-num);
+}
+
+.home-steps p,
+.home-feature-list p,
+.home-safety-list p {
+  margin-top: 8px;
+  color: var(--dim);
+}
+
+.home-feature-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-feature-list li {
+  padding: 18px 0 22px;
+  border-top: 1px solid var(--line);
+}
+
+.home-feature-list h3,
+.home-safety-list h3 {
+  font-size: 18px;
+}
+
+.home-safety-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-safety-list li {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
 .hero p.lead {
   font-size: 19px;
   color: var(--dim);
@@ -933,8 +1066,7 @@ details.faq p {
 
 .chat-contact.active {
   border-color: rgba(var(--lamp-rgb), 0.65);
-  background: linear-gradient(120deg, rgba(var(--lamp-rgb), 0.2), rgba(var(--lamp-rgb), 0.07));
-  box-shadow: inset 3px 0 0 var(--lamp-ink);
+  background: rgba(var(--lamp-rgb), 0.16);
 }
 
 .chat-avatar {
@@ -1237,6 +1369,14 @@ footer.site-footer {
     grid-template-columns: 1fr;
     gap: 32px;
   }
+  .home-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+  .home-safety-list {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
   .g3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1288,6 +1428,15 @@ footer.site-footer {
   .g3,
   .g4 {
     grid-template-columns: 1fr;
+  }
+  .home-surfaces,
+  .home-feature-list,
+  .home-steps {
+    grid-template-columns: 1fr;
+  }
+  .home-surfaces,
+  .home-feature-list {
+    column-gap: 0;
   }
   .modal-backdrop {
     align-items: flex-end;
