@@ -1,3 +1,4 @@
+
 :root,
 [data-theme="light"] {
   --bg: #F7F4FF;
@@ -41,8 +42,10 @@
   --photo-glow: #46385E;
   --overlay-pill: rgba(23, 19, 33, 0.78);
   --shadow: rgba(0, 0, 0, 0.55);
+
   color-scheme: dark;
 }
+
 
 * {
   box-sizing: border-box;
@@ -1010,6 +1013,45 @@ details.faq p {
   font-size: 13px;
   border-radius: 8px;
   box-shadow: none;
+}
+
+.chat-message-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.chat-message-actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.chat-message-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.chat-message-edit {
+  min-width: min(280px, 70vw);
+}
+
+.chat-message-edit textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
 }
 
 .chat-composer {

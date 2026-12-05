@@ -75,6 +75,8 @@ function ChatsContent() {
     blockedByUids,
     setActiveChatId,
     sendMessage,
+    editMessage,
+    deleteMessage,
     blockUser,
     unblockUser,
     advanceLadder,
@@ -92,6 +94,9 @@ function ChatsContent() {
   const [subView, setSubView] = useState<"chat" | "rules">("chat");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState("");
+  const [updatingMessage, setUpdatingMessage] = useState(false);
   const [startingCall, setStartingCall] = useState(false);
   const [rulesImgUrl, setRulesImgUrl] = useState<string | null>(null);
 
@@ -173,6 +178,37 @@ function ChatsContent() {
       showToast("Photo not sent. Check your connection and try again.");
     }
     e.target.value = "";
+  };
+
+  const handleEditMessage = async (messageId: string) => {
+    if (!currentChat || updatingMessage) return;
+    setUpdatingMessage(true);
+    try {
+      if (await editMessage(currentChat.id, messageId, editingDraft)) {
+        setEditingMessageId(null);
+        setEditingDraft("");
+      }
+    } catch (error) {
+      console.error("Could not edit chat message", error);
+      showToast("Message could not be edited. Check your connection and try again.");
+    } finally {
+      setUpdatingMessage(false);
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    if (!currentChat || updatingMessage || !window.confirm("Delete this message?")) return;
+    setUpdatingMessage(true);
+    try {
+      if (await deleteMessage(currentChat.id, messageId)) {
+        if (editingMessageId === messageId) setEditingMessageId(null);
+      }
+    } catch (error) {
+      console.error("Could not delete chat message", error);
+      showToast("Message could not be deleted. Check your connection and try again.");
+    } finally {
+      setUpdatingMessage(false);
+    }
   };
 
   const requestZoomSession = async (action: "create" | "join", inviteText?: string) => {
@@ -634,39 +670,94 @@ function ChatsContent() {
                         msg.who === "me" ? " me" : msg.who === "sys" ? " sys" : ""
                       }`}
                     >
-                      {msg.image && (
-                        <img
-                          src={msg.image}
-                          alt="Shared photo"
-                          style={{ maxWidth: 240, borderRadius: 10, display: "block", marginBottom: 4 }}
-                        />
-                      )}
-                      {(() => {
-                        const zoomInvite = getZoomCallInvite(msg.text);
-                        const legacyInvite = getVideoCallRoom(msg.text);
-                        if (!zoomInvite && !legacyInvite) return msg.text;
-                        return (
-                          <div>
-                            <span>
-                              {legacyInvite
-                                ? "This older call invite is no longer available. Start a new Zoom call."
-                                : msg.senderUid === user?.uid
-                                  ? "Zoom call invitation sent."
-                                  : `${currentChat.name} invited you to a Zoom call.`}
-                            </span>{" "}
-                            {zoomInvite && (
+                      {editingMessageId === msg.id ? (
+                        <div className="chat-message-edit">
+                          <textarea
+                            aria-label="Edit message"
+                            maxLength={500}
+                            value={editingDraft}
+                            onChange={(event) => setEditingDraft(event.target.value)}
+                            autoFocus
+                          />
+                          <div className="row gap">
+                            <button
+                              type="button"
+                              className="btn small"
+                              disabled={updatingMessage || !editingDraft.trim()}
+                              onClick={() => void handleEditMessage(msg.id)}
+                            >
+                              {updatingMessage ? "Saving…" : "Save"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn ghost small"
+                              disabled={updatingMessage}
+                              onClick={() => setEditingMessageId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          {msg.image && (
+                            <img
+                              src={msg.image}
+                              alt="Shared photo"
+                              style={{ maxWidth: 240, borderRadius: 10, display: "block", marginBottom: 4 }}
+                            />
+                          )}
+                          {(() => {
+                            const zoomInvite = getZoomCallInvite(msg.text);
+                            const legacyInvite = getVideoCallRoom(msg.text);
+                            if (!zoomInvite && !legacyInvite) return msg.text;
+                            return (
+                              <div>
+                                <span>
+                                  {legacyInvite
+                                    ? "This older call invite is no longer available. Start a new Zoom call."
+                                    : msg.senderUid === user?.uid
+                                      ? "Zoom call invitation sent."
+                                      : `${currentChat.name} invited you to a Zoom call.`}
+                                </span>{" "}
+                                {zoomInvite && (
+                                  <button
+                                    type="button"
+                                    className="btn small"
+                                    disabled={currentChatBlocked || joiningCall}
+                                    onClick={() => void joinVideoCall(msg.text)}
+                                  >
+                                    {joiningCall ? "Joining Zoom…" : "Join Zoom call"}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
+                          {msg.who === "me" && (
+                            <div className="chat-message-actions">
+                              {!msg.image && msg.text.trim() && (
+                                <button
+                                  type="button"
+                                  disabled={updatingMessage}
+                                  onClick={() => {
+                                    setEditingMessageId(msg.id);
+                                    setEditingDraft(msg.text);
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                className="btn small"
-                                disabled={currentChatBlocked || joiningCall}
-                                onClick={() => void joinVideoCall(msg.text)}
+                                disabled={updatingMessage}
+                                onClick={() => void handleDeleteMessage(msg.id)}
                               >
-                                {joiningCall ? "Joining Zoom…" : "Join Zoom call"}
+                                Delete
                               </button>
-                            )}
-                          </div>
-                        );
-                      })()}
+                            </div>
+                          )}
+                        </>
+                      )}
                     </div>
                   ))}
                   <div ref={messagesEndRef} />
@@ -707,7 +798,12 @@ function ChatsContent() {
                         }}
                         style={{ marginTop: 0, flex: 1 }}
                       />
-                      <button type="button" className="btn" disabled={sending} onClick={() => void handleSend()}>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={sending}
+                        onClick={() => void handleSend()}
+                      >
                         {sending ? "Sending…" : "Send"}
                       </button>
                     </div>

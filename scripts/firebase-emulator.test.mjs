@@ -225,6 +225,32 @@ test("isolates accounts and persists mutual-match chats between two users", asyn
   batch.update(chatRef, { lastMessage: "Hello from account A" });
   await batch.commit();
   assert.equal((await incomingMessage).text, "Hello from account A");
+  const ownedMessageRef = doc(a.db, "chats", chatId, "messages", messageId);
+  await updateDoc(ownedMessageRef, { text: "Edited by account A" });
+  assert.equal((await getDoc(ownedMessageRef)).data().text, "Edited by account A");
+  await updateDoc(ownedMessageRef, { text: "x".repeat(500) });
+  assert.equal((await getDoc(ownedMessageRef)).data().text.length, 500);
+  await assert.rejects(updateDoc(ownedMessageRef, { text: "x".repeat(501) }));
+  await assert.rejects(
+    updateDoc(doc(b.db, "chats", chatId, "messages", messageId), {
+      text: "Edited by account B",
+    })
+  );
+  await assert.rejects(
+    deleteDoc(doc(b.db, "chats", chatId, "messages", messageId))
+  );
+  const deletableMessageRef = doc(a.db, "chats", chatId, "messages", "delete-owned-message");
+  await setDoc(deletableMessageRef, {
+    who: "me",
+    senderUid: uidA,
+    text: "Delete this message",
+    ts: Date.now(),
+  });
+  await assert.rejects(
+    deleteDoc(doc(b.db, "chats", chatId, "messages", "delete-owned-message"))
+  );
+  await deleteDoc(deletableMessageRef);
+  assert.equal((await getDoc(deletableMessageRef)).exists(), false);
   await assert.rejects(
     setDoc(doc(outsider.db, "chats", chatId, "messages", "spoofed"), {
       who: "me",

@@ -112,6 +112,11 @@ const CHAT_REPLIES = [
 ];
 const DEMO_CHAT_IDS = new Set(SEED_CHATS.map((chat) => chat.id));
 
+function messagePreview(message: ChatMessage) {
+  if (message.text.startsWith(VIDEO_CALL_INVITE_PREFIX)) return "Video call invitation";
+  return message.text || (message.image ? "Shared a photo" : "");
+}
+
 export function makePairChatId(uidA: string, uidB: string): string {
   return [uidA, uidB].sort().join("__");
 }
@@ -146,7 +151,14 @@ interface NestMateContextValue {
   toggleDealbreaker: (key: DealbreakerKey) => boolean;
   swipeProfile: (profile: SeedProfile, score: number, action: "like" | "pass" | "save") => { mutual: boolean };
   resetSwipes: () => void;
-  sendMessage: (chatId: string, text: string, image?: string, kind?: "me" | "sys") => Promise<boolean>;
+  sendMessage: (
+    chatId: string,
+    text: string,
+    image?: string,
+    kind?: "me" | "sys"
+  ) => Promise<boolean>;
+  editMessage: (chatId: string, messageId: string, text: string) => Promise<boolean>;
+  deleteMessage: (chatId: string, messageId: string) => Promise<boolean>;
   advanceLadder: (chatId: string) => void;
   requestPhotos: (chatId: string) => void;
   updateHouseRules: (chatId: string, patch: Partial<HouseRules>) => void;
@@ -1014,6 +1026,96 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
     [allChats, blockedByUids, blockedUids, scheduleTimeout, showToast, state.blocked, user]
   );
 
+  const editMessage = useCallback(
+    async (chatId: string, messageId: string, text: string): Promise<boolean> => {
+      const target = allChats.find((chat) => chat.id === chatId);
+      const message = target?.msgs.find((item) => item.id === messageId);
+      const cleanText = text.trim();
+      if (!target || !message || message.who !== "me" || !cleanText || cleanText.length > 500) {
+        return false;
+      }
+      if (target.isRealUser && (!user || message.senderUid !== user.uid || !db)) return false;
+      const peerIsBlocked =
+        state.blocked.includes(target.name) ||
+        (!!target.peerUid &&
+          (blockedUids.includes(target.peerUid) || blockedByUids.includes(target.peerUid)));
+      if (peerIsBlocked) {
+        showToast(`Messaging with ${target.name} is unavailable because blocking is active.`);
+        return false;
+      }
+
+      if (target.isRealUser && db) {
+        const batch = writeBatch(db);
+        batch.update(doc(db, "chats", chatId, "messages", messageId), { text: cleanText });
+        if (target.msgs[target.msgs.length - 1]?.id === messageId) {
+          batch.update(doc(db, "chats", chatId), { lastMessage: cleanText });
+        }
+        try {
+          await batch.commit();
+          return true;
+        } catch (error) {
+          console.error("Could not edit chat message", error);
+          showToast("Message could not be edited. Check your connection and try again.");
+          return false;
+        }
+      }
+
+      setState((prev) => ({
+        ...prev,
+        chats: prev.chats.map((chat) => ({
+          ...chat,
+          msgs: chat.id === chatId
+            ? chat.msgs.map((item) => item.id === messageId ? { ...item, text: cleanText } : item)
+            : chat.msgs,
+        })),
+      }));
+      return true;
+    },
+    [allChats, blockedByUids, blockedUids, showToast, state.blocked, user]
+  );
+
+  const deleteMessage = useCallback(
+    async (chatId: string, messageId: string): Promise<boolean> => {
+      const target = allChats.find((chat) => chat.id === chatId);
+      const message = target?.msgs.find((item) => item.id === messageId);
+      if (!target || !message || message.who !== "me") return false;
+      if (target.isRealUser && (!user || message.senderUid !== user.uid || !db)) return false;
+
+      if (target.isRealUser && db) {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, "chats", chatId, "messages", messageId));
+        if (target.msgs[target.msgs.length - 1]?.id === messageId) {
+          const previousMessage = [...target.msgs]
+            .reverse()
+            .find((item) => item.id !== messageId);
+          batch.update(doc(db, "chats", chatId), {
+            lastMessage: previousMessage ? messagePreview(previousMessage) : "You matched.",
+          });
+        }
+        try {
+          await batch.commit();
+          return true;
+        } catch (error) {
+          console.error("Could not delete chat message", error);
+          showToast("Message could not be deleted. Check your connection and try again.");
+          return false;
+        }
+      }
+
+      setState((prev) => ({
+        ...prev,
+        chats: prev.chats.map((chat) => ({
+          ...chat,
+          msgs: chat.id === chatId
+            ? chat.msgs.filter((item) => item.id !== messageId)
+            : chat.msgs,
+        })),
+      }));
+      return true;
+    },
+    [allChats, showToast, user]
+  );
+
   const advanceLadder = useCallback(
     (chatId: string) => {
       const target = allChats.find((c) => c.id === chatId);
@@ -1418,6 +1520,8 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       swipeProfile,
       resetSwipes,
       sendMessage,
+      editMessage,
+      deleteMessage,
       advanceLadder,
       requestPhotos,
       updateHouseRules,
@@ -1462,6 +1566,8 @@ export function NestMateProvider({ children }: { children: React.ReactNode }) {
       swipeProfile,
       resetSwipes,
       sendMessage,
+      editMessage,
+      deleteMessage,
       advanceLadder,
       requestPhotos,
       updateHouseRules,

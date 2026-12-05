@@ -11,10 +11,8 @@ import {
   FlameIcon,
   GridIcon,
   HomeIcon,
-  MoonIcon,
   ShieldIcon,
   SparkleIcon,
-  SunIcon,
 } from "@/components/ui/Icons";
 import { auth, firebaseReady } from "@/lib/firebase";
 import { useNestMate } from "@/lib/store";
@@ -156,16 +154,13 @@ export default function Nav() {
               <button
                 type="button"
                 className="btn subtle small"
-                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label={theme === "dark" ? "Turn the lamp on and switch to light mode" : "Turn the lamp off and switch to dark mode"}
+                aria-pressed={theme === "light"}
+                title={theme === "dark" ? "Turn the lamp on" : "Turn the lamp off"}
                 onClick={toggleTheme}
               >
-                {theme === "dark" ? (
-                  <SunIcon size={15} color="var(--lamp-ink)" />
-                ) : (
-                  <MoonIcon size={15} color="var(--lamp-ink)" />
-                )}
-                <span className="nav-login-hide">{theme === "dark" ? "Light" : "Dark"}</span>
+                <LampIcon size={18} glow={theme === "light" ? 1 : 0.1} />
+                <span className="nav-login-hide">Lamp</span>
               </button>
 
               <button

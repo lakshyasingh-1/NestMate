@@ -328,7 +328,22 @@ service cloud.firestore {
           request.resource.data.ts is int &&
           (!("image" in request.resource.data) ||
             (request.resource.data.image is string && request.resource.data.image.size() <= 700000));
-        allow update, delete: if false;
+        allow update: if signedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
+          areNotBlocked(
+            get(/databases/$(database)/documents/chats/$(chatId)).data.participants[0],
+            get(/databases/$(database)/documents/chats/$(chatId)).data.participants[1]
+          ) &&
+          resource.data.senderUid == request.auth.uid &&
+          resource.data.who == "me" &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text"]) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 500;
+        allow delete: if signedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
+          resource.data.senderUid == request.auth.uid &&
+          resource.data.who == "me";
       }
     }
 
